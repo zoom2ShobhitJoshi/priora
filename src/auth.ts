@@ -2,6 +2,7 @@ import {PrismaAdapter} from '@auth/prisma-adapter';
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import Google from 'next-auth/providers/google';
+import {authConfig} from '@/auth.config';
 import {prisma} from '@/lib/db';
 
 const googleConfigured = Boolean(
@@ -12,11 +13,8 @@ const allowDevLogin =
   process.env.AUTH_DEV_LOGIN === 'true' || !googleConfigured;
 
 export const {handlers, auth, signIn, signOut} = NextAuth({
+  ...authConfig,
   adapter: PrismaAdapter(prisma),
-  session: {strategy: 'jwt'},
-  pages: {
-    signIn: '/login',
-  },
   providers: [
     ...(googleConfigured
       ? [
@@ -53,6 +51,7 @@ export const {handlers, auth, signIn, signOut} = NextAuth({
       : []),
   ],
   callbacks: {
+    ...authConfig.callbacks,
     async jwt({token, user}) {
       if (user?.id) {
         token.sub = user.id;
@@ -66,7 +65,6 @@ export const {handlers, auth, signIn, signOut} = NextAuth({
       return session;
     },
   },
-  trustHost: true,
 });
 
 export const authFlags = {

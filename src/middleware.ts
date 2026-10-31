@@ -1,26 +1,7 @@
-import {NextResponse} from 'next/server';
-import {auth} from '@/auth';
+import NextAuth from 'next-auth';
+import {authConfig} from '@/auth.config';
 
-const publicPaths = ['/login', '/api/auth', '/api/cron'];
-
-export default auth((req) => {
-  const {pathname} = req.nextUrl;
-  const isPublic = publicPaths.some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`),
-  );
-
-  if (isPublic) {
-    return NextResponse.next();
-  }
-
-  if (!req.auth) {
-    const loginUrl = new URL('/login', req.nextUrl.origin);
-    loginUrl.searchParams.set('callbackUrl', pathname);
-    return NextResponse.redirect(loginUrl);
-  }
-
-  return NextResponse.next();
-});
+export default NextAuth(authConfig).auth;
 
 export const config = {
   matcher: [
