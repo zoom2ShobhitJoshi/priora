@@ -1,0 +1,35 @@
+'use server';
+
+import {revalidatePath} from 'next/cache';
+import {
+  markAllNotificationsRead,
+  markNotificationRead,
+  processDueReminders,
+} from '@/lib/notifications';
+import {requireUserId} from '@/lib/session';
+
+export async function markNotificationReadAction(id: string) {
+  const userId = await requireUserId();
+  await markNotificationRead(userId, id);
+  revalidatePath('/notifications');
+  revalidatePath('/');
+  revalidatePath('/board');
+}
+
+export async function markAllNotificationsReadAction() {
+  const userId = await requireUserId();
+  await markAllNotificationsRead(userId);
+  revalidatePath('/notifications');
+  revalidatePath('/');
+  revalidatePath('/board');
+}
+
+/** Called from the app shell so due reminders appear without waiting for cron. */
+export async function sweepRemindersAction() {
+  await requireUserId();
+  const result = await processDueReminders();
+  revalidatePath('/notifications');
+  revalidatePath('/');
+  revalidatePath('/board');
+  return result;
+}

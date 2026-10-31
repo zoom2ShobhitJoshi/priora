@@ -1,0 +1,113 @@
+'use client';
+
+import Link from 'next/link';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import type {ReminderAlert} from '@/lib/notification-alert';
+import {nextUnreadCount} from '@/lib/notification-live-count';
+
+type ToastState = {
+  id: number;
+  title: string;
+  body: string;
+} | null;
+
+type NotificationLiveValue = {
+  unreadCount: number;
+  applyCreatedAlerts: (created: number, alerts: ReminderAlert[]) => void;
+};
+
+const NotificationLiveContext = createContext<NotificationLiveValue | null>(
+  null,
+);
+
+export function useNotificationLive(): NotificationLiveValue {
+  const value = useContext(NotificationLiveContext);
+  if (!value) {
+    throw new Error('useNotificationLive requires NotificationLiveProvider');
+  }
+  return value;
+}
+
+type ProviderProps = {
+  initialUnread: number;
+  children: ReactNode;
+};
+
+export function NotificationLiveProvider({
+  initialUnread,
+  children,
+}: ProviderProps) {
+  const [unreadCount, setUnreadCount] = useState(initialUnread);
+  const [toast, setToast] = useState<ToastState>(null);
+
+  const syncFromServer = useEffectEvent((count: number) => {
+    setUnreadCount(count);
+  });
+
+  useEffect(() => {
+    syncFromServer(initialUnread);
+  }, [initialUnread]);
+
+  useEffect(() => {
+    if (!toast) {
+      return;
+    }
+    const id = window.setTimeout(() => setToast(null), 8000);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  const applyCreatedAlerts = useEffectEvent(
+    (created: number, alerts: ReminderAlert[]) => {
+      setUnreadCount((current) => nextUnreadCount(current, created));
+      if (alerts.length === 0) {
+        return;
+      }
+      const first = alerts[0];
+      setToast({
+        id: Date.now(),
+        title:
+          alerts.length === 1 ? first.title : `${alerts.length} reminders`,
+        body:
+          alerts.length === 1
+            ? first.body
+            : alerts.map((alert) => alert.body).join(' · '),
+      });
+    },
+  );
+
+  const value = useMemo(
+    () => ({unreadCount, applyCreatedAlerts}),
+    [unreadCount, applyCreatedAlerts],
+  );
+
+  return (
+    <NotificationLiveContext.Provider value={value}>
+      {children}
+      {toast ? (
+        <div className="fixed right-4 bottom-4 z-50 max-w-sm rounded-xl border border-[var(--accent)]/40 bg-[var(--surface)] p-4 shadow-lg">
+          <p className="text-xs uppercase tracking-wide text-[var(--muted)]">
+            {toast.title}
+          </p>
+          <p className="mt-1 text-sm font-medium text-[var(--ink)]">
+            {toast.body}
+          </p>
+          <Link
+            href="/notifications"
+            className="mt-2 inline-block text-xs font-medium text-[var(--accent)] hover:underline"
+            onClick={() => setToast(null)}
+          >
+            Open notifications
+          </Link>
+        </div>
+      ) : null}
+    </NotificationLiveContext.Provider>
+  );
+}

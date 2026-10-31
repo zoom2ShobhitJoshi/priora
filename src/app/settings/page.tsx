@@ -1,0 +1,82 @@
+import {redirect} from 'next/navigation';
+import {auth, authFlags} from '@/auth';
+import {AppShell} from '@/components/app-shell';
+import {
+  DEFAULT_REMINDER_HOUR,
+  DEFAULT_REMINDER_MINUTE,
+  REMINDER_TIMEZONE,
+} from '@/lib/constants';
+import {unreadNotificationCount} from '@/lib/notifications';
+
+export default async function SettingsPage() {
+  const session = await auth();
+  if (!session?.user?.id) {
+    redirect('/login');
+  }
+
+  const unread = await unreadNotificationCount(session.user.id);
+  const defaultTime = `${String(DEFAULT_REMINDER_HOUR).padStart(2, '0')}:${String(DEFAULT_REMINDER_MINUTE).padStart(2, '0')}`;
+
+  return (
+    <AppShell
+      active="settings"
+      unreadCount={unread}
+      userLabel={session.user.name || session.user.email || 'You'}
+    >
+      <div className="mb-6">
+        <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--ink)]">
+          Settings
+        </h1>
+        <p className="mt-1 text-[var(--muted)]">
+          Reminder defaults and account details for this board.
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
+          <h2 className="font-medium text-[var(--ink)]">Reminders</h2>
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-[var(--muted)]">Timezone</dt>
+              <dd className="text-[var(--ink)]">{REMINDER_TIMEZONE} (IST)</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-[var(--muted)]">Default time</dt>
+              <dd className="text-[var(--ink)]">{defaultTime} IST</dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-sm text-[var(--muted)]">
+            You pick the date and time on each task. The time field pre-fills to
+            9:30 AM IST. When a reminder fires with the app open, Priora plays a
+            short chime (after any click/key on the page) and can also use the
+            browser&apos;s system notification sound if you allow notifications.
+          </p>
+        </section>
+
+        <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
+          <h2 className="font-medium text-[var(--ink)]">Account</h2>
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-[var(--muted)]">Signed in as</dt>
+              <dd className="text-[var(--ink)]">
+                {session.user.email || session.user.name || session.user.id}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-[var(--muted)]">Google Sign-In</dt>
+              <dd className="text-[var(--ink)]">
+                {authFlags.googleConfigured ? 'Configured' : 'Not configured'}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-[var(--muted)]">Dev sign-in</dt>
+              <dd className="text-[var(--ink)]">
+                {authFlags.allowDevLogin ? 'Available' : 'Disabled'}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    </AppShell>
+  );
+}
