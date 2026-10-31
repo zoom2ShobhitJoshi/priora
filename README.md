@@ -27,8 +27,7 @@ Open [http://localhost:3456](http://localhost:3456).
 
 | Variable | Purpose |
 |----------|---------|
-| `DATABASE_URL` | Neon **pooled** connection string (app / Vercel) |
-| `DIRECT_URL` | Neon **direct** connection string (Prisma migrations) |
+| `DATABASE_URL` | Neon **pooled** connection string (`-pooler` host) |
 | `AUTH_SECRET` | Random secret for sessions (`openssl rand -base64 32`) |
 | `AUTH_URL` | App origin (`http://localhost:3456` or `https://<app>.vercel.app`) |
 | `AUTH_DEV_LOGIN` | `true` for Dev sign-in; use `false` in production with Google |
@@ -69,7 +68,6 @@ gh repo create priora --private --source=. --remote=origin --push
 | Name | Value |
 |------|--------|
 | `DATABASE_URL` | Neon **pooled** URL (`-pooler` host) |
-| `DIRECT_URL` | Neon **direct** URL (no `-pooler`) |
 | `AUTH_SECRET` | `openssl rand -base64 32` |
 | `AUTH_URL` | `https://<your-project>.vercel.app` |
 | `AUTH_DEV_LOGIN` | `false` (after Google works) |

@@ -27,7 +27,6 @@ jobs:
         env:
           # Generate does not connect; placeholder satisfies schema env.
           DATABASE_URL: postgresql://user:pass@localhost:5432/priora?sslmode=require
-          DIRECT_URL: postgresql://user:pass@localhost:5432/priora?sslmode=require
 
       - name: Unit tests
         run: npm test
