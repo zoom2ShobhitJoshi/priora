@@ -33,9 +33,18 @@ export async function markAllNotificationsRead(userId: string) {
   });
 }
 
-export async function processDueReminders(now: Date = new Date()) {
+/**
+ * Fires due reminders into the inbox. Pass userId to limit the sweep to one
+ * user. The returned alerts carry task titles, so only the cron (which never
+ * returns them) should run it for everyone.
+ */
+export async function processDueReminders(
+  now: Date = new Date(),
+  options: {userId?: string} = {},
+) {
   const candidates = await prisma.task.findMany({
     where: {
+      ...(options.userId ? {userId: options.userId} : {}),
       reminderAt: {lte: now},
       reminderFiredAt: null,
       status: {in: ['TODO', 'IN_PROGRESS']},
@@ -47,14 +56,21 @@ export async function processDueReminders(now: Date = new Date()) {
 
   for (const task of due) {
     const payload = notificationForTask(task);
-    await prisma.$transaction([
-      prisma.notification.create({data: payload}),
-      prisma.task.update({
-        where: {id: task.id},
+    // Claim first so two sweeps racing on the same task fire it only once.
+    const fired = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.task.updateMany({
+        where: {id: task.id, reminderFiredAt: null},
         data: {reminderFiredAt: now},
-      }),
-    ]);
-    alerts.push({title: payload.title, body: payload.body});
+      });
+      if (claimed.count === 0) {
+        return false;
+      }
+      await tx.notification.create({data: payload});
+      return true;
+    });
+    if (fired) {
+      alerts.push({title: payload.title, body: payload.body});
+    }
   }
 
   return {scanned: candidates.length, created: alerts.length, alerts};

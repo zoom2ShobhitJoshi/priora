@@ -26,8 +26,8 @@ export async function markAllNotificationsReadAction() {
 
 /** Called from the app shell so due reminders appear without waiting for cron. */
 export async function sweepRemindersAction() {
-  await requireUserId();
-  const result = await processDueReminders();
+  const userId = await requireUserId();
+  const result = await processDueReminders(new Date(), {userId});
   revalidatePath('/notifications');
   revalidatePath('/');
   revalidatePath('/board');

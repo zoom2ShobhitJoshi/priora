@@ -8,8 +8,9 @@ export async function GET(request: Request) {
     return NextResponse.json({error: 'Unauthorized'}, {status: 401});
   }
 
-  const result = await processDueReminders();
-  return NextResponse.json({ok: true, ...result});
+  // Counts only: alerts hold every user's task titles.
+  const {scanned, created} = await processDueReminders();
+  return NextResponse.json({ok: true, scanned, created});
 }
 
 export async function POST(request: Request) {
