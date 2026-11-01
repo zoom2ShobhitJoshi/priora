@@ -19,7 +19,7 @@ import {
   parsePriority,
   type TaskPriority,
 } from '@/lib/priority';
-import {formatReminderIst} from '@/lib/reminder-time';
+import {formatReminderIst, isOverdueOpenReminder} from '@/lib/reminder-time';
 import {cn} from '@/lib/utils';
 
 export type BoardTask = {
@@ -119,8 +119,10 @@ function TaskCardFrame({
   style?: CSSProperties;
   isDragging?: boolean;
 }) {
-  const reminderLabel = task.reminderAt
-    ? formatReminderIst(new Date(task.reminderAt))
+  const reminderAt = task.reminderAt ? new Date(task.reminderAt) : null;
+  const overdue = isOverdueOpenReminder(reminderAt, task.status, new Date());
+  const reminderLabel = reminderAt
+    ? `${overdue ? 'Overdue · ' : ''}${formatReminderIst(reminderAt)}`
     : null;
   const priority = parsePriority(task.priority);
   const done = task.status === TASK_STATUS.COMPLETED;
@@ -170,7 +172,14 @@ function TaskCardFrame({
               </p>
             ) : null}
             {reminderLabel ? (
-              <p className="mt-2 inline-flex items-center gap-1 text-xs text-[var(--accent)]">
+              <p
+                className={cn(
+                  'mt-2 inline-flex items-center gap-1 text-xs',
+                  overdue
+                    ? 'font-medium text-[var(--accent)]'
+                    : 'text-[var(--muted)]',
+                )}
+              >
                 <Bell className="h-3 w-3" />
                 {reminderLabel}
               </p>

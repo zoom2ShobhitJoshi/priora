@@ -31,12 +31,14 @@ import {Textarea} from '@/components/ui/textarea';
 import {
   BOARD_LIMIT_OPTIONS,
   BOARD_PERIOD_OPTIONS,
+  BOARD_PRIORITY_OPTIONS,
   DEFAULT_BOARD_FILTER,
   filterTasksForBoardDetailed,
   parseBoardFilter,
   type BoardFilter,
   type BoardLimit,
   type BoardPeriod,
+  type BoardPriority,
 } from '@/lib/board-filter';
 import {
   BOARD_COLUMNS,
@@ -251,6 +253,25 @@ function BoardFilterBar({
             }
           >
             {BOARD_PERIOD_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-xs text-[var(--muted)]">
+          Priority
+          <select
+            className="block h-10 min-w-40 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
+            value={filter.priority ?? 'all'}
+            onChange={(event) =>
+              onChange({
+                ...filter,
+                priority: event.target.value as BoardPriority,
+              })
+            }
+          >
+            {BOARD_PRIORITY_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>

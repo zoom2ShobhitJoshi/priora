@@ -1,9 +1,11 @@
 import {describe, expect, it} from 'vitest';
+import {TASK_STATUS} from '@/lib/constants';
 import {
   combineIstDateAndTime,
   defaultReminderAtForDate,
   formatReminderIst,
   isDueReminder,
+  isOverdueOpenReminder,
   optionalReminderAt,
   reminderAtFromIstParts,
 } from '@/lib/reminder-time';
@@ -71,6 +73,31 @@ describe('isDueReminder', () => {
     const reminderAt = new Date('2026-11-01T04:00:00.000Z');
     const now = new Date('2026-11-01T03:59:59.000Z');
     expect(isDueReminder(reminderAt, now, false)).toBe(false);
+  });
+});
+
+describe('isOverdueOpenReminder', () => {
+  const reminderAt = new Date('2026-11-01T04:00:00.000Z');
+  const after = new Date('2026-11-01T04:00:01.000Z');
+  const before = new Date('2026-11-01T03:59:59.000Z');
+
+  it('is overdue when an active card is past its reminder', () => {
+    expect(isOverdueOpenReminder(reminderAt, TASK_STATUS.TODO, after)).toBe(
+      true,
+    );
+    expect(
+      isOverdueOpenReminder(reminderAt, TASK_STATUS.IN_PROGRESS, after),
+    ).toBe(true);
+  });
+
+  it('is not overdue before the reminder or after the card is finished', () => {
+    expect(isOverdueOpenReminder(reminderAt, TASK_STATUS.TODO, before)).toBe(
+      false,
+    );
+    expect(
+      isOverdueOpenReminder(reminderAt, TASK_STATUS.COMPLETED, after),
+    ).toBe(false);
+    expect(isOverdueOpenReminder(null, TASK_STATUS.TODO, after)).toBe(false);
   });
 });
 

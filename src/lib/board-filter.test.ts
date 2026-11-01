@@ -16,6 +16,7 @@ function task(
     id: string;
     status: string;
     rank: number;
+    priority: string;
     createdAt: Date;
     updatedAt: Date;
     completedAt: Date | null;
@@ -37,19 +38,29 @@ function task(
 }
 
 describe('parseBoardFilter', () => {
-  it('defaults to all period and 25 per column', () => {
-    expect(parseBoardFilter(null)).toEqual({period: 'all', limit: 25});
-    expect(parseBoardFilter({})).toEqual({period: 'all', limit: 25});
+  it('defaults to all period, all priorities, and 25 per column', () => {
+    expect(parseBoardFilter(null)).toEqual({
+      period: 'all',
+      limit: 25,
+      priority: 'all',
+    });
+    expect(parseBoardFilter({})).toEqual({
+      period: 'all',
+      limit: 25,
+      priority: 'all',
+    });
   });
 
   it('accepts known period and limit values', () => {
     expect(parseBoardFilter({period: 'week', limit: 10})).toEqual({
       period: 'week',
       limit: 10,
+      priority: 'all',
     });
-    expect(parseBoardFilter({period: 'month', limit: 'all'})).toEqual({
+    expect(parseBoardFilter({period: 'month', limit: 'all', priority: 'LOW'})).toEqual({
       period: 'month',
       limit: 'all',
+      priority: 'LOW',
     });
   });
 
@@ -158,5 +169,20 @@ describe('filterTasksForBoard', () => {
     );
     expect(visible.map((t) => t.id)).toEqual(['a']);
     expect(hiddenByStatus.TODO).toBe(2);
+  });
+
+  it('keeps only the selected priority', () => {
+    const tasks = [
+      task({id: 'high', rank: 0, priority: 'HIGH', updatedAt: now}),
+      task({id: 'medium', rank: 1, priority: 'MEDIUM', updatedAt: now}),
+      task({id: 'low', rank: 2, priority: 'LOW', updatedAt: now}),
+    ];
+    expect(
+      filterTasksForBoard(
+        tasks,
+        {period: 'all', limit: 'all', priority: 'HIGH'},
+        now,
+      ).map((t) => t.id),
+    ).toEqual(['high']);
   });
 });

@@ -1,18 +1,22 @@
 import {istPeriodRange} from '@/lib/agent/periods';
 import {TASK_STATUS, type TaskStatus} from '@/lib/constants';
+import {parsePriority, type TaskPriority} from '@/lib/priority';
 
 export type BoardPeriod = 'all' | 'day' | 'week' | 'month';
 export type BoardLimit = number | 'all';
+export type BoardPriority = 'all' | TaskPriority;
 
 export type BoardFilter = {
   period: BoardPeriod;
   limit: BoardLimit;
+  priority?: BoardPriority;
 };
 
 export type BoardFilterTask = {
   id: string;
   status: string;
   rank: number;
+  priority?: string;
   createdAt: Date | string;
   updatedAt: Date | string;
   completedAt: Date | string | null;
@@ -32,9 +36,18 @@ export const BOARD_LIMIT_OPTIONS: {value: BoardLimit; label: string}[] = [
   {value: 'all', label: 'Show all'},
 ];
 
+export const BOARD_PRIORITY_OPTIONS: {value: BoardPriority; label: string}[] =
+  [
+    {value: 'all', label: 'All priorities'},
+    {value: 'HIGH', label: 'High'},
+    {value: 'MEDIUM', label: 'Medium'},
+    {value: 'LOW', label: 'Low'},
+  ];
+
 export const DEFAULT_BOARD_FILTER: BoardFilter = {
   period: 'all',
   limit: 25,
+  priority: 'all',
 };
 
 export function parseBoardFilter(raw: unknown): BoardFilter {
@@ -53,7 +66,10 @@ export function parseBoardFilter(raw: unknown): BoardFilter {
   ) {
     limit = Math.floor(input.limit);
   }
-  return {period, limit};
+  const priority = BOARD_PRIORITY_OPTIONS.some((o) => o.value === input.priority)
+    ? (input.priority as BoardPriority)
+    : DEFAULT_BOARD_FILTER.priority;
+  return {period, limit, priority};
 }
 
 export function activityDateForBoardTask(
@@ -102,7 +118,12 @@ export function filterTasksForBoardDetailed<T extends BoardFilterTask>(
     NOT_REQUIRED: 0,
   };
 
-  const afterPeriod = tasks.filter((task) => inPeriod(task, filter.period, now));
+  const priority = filter.priority ?? 'all';
+  const afterPeriod = tasks.filter(
+    (task) =>
+      inPeriod(task, filter.period, now) &&
+      (priority === 'all' || parsePriority(task.priority) === priority),
+  );
   const byStatus = new Map<string, T[]>();
 
   for (const task of afterPeriod) {
@@ -117,17 +138,14 @@ export function filterTasksForBoardDetailed<T extends BoardFilterTask>(
     const limited =
       filter.limit === 'all' ? list : list.slice(0, filter.limit);
     visible.push(...limited);
-    const hidden = list.length - limited.length;
-    if (status in hiddenByStatus) {
-      hiddenByStatus[status as TaskStatus] = hidden;
-    }
   }
 
-  // Tasks excluded by period also count as hidden for their status
+  const visibleIds = new Set(visible.map((task) => task.id));
   for (const task of tasks) {
-    if (!inPeriod(task, filter.period, now) && task.status in hiddenByStatus) {
-      hiddenByStatus[task.status as TaskStatus] += 1;
+    if (visibleIds.has(task.id) || !(task.status in hiddenByStatus)) {
+      continue;
     }
+    hiddenByStatus[task.status as TaskStatus] += 1;
   }
 
   return {visible, hiddenByStatus};

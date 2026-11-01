@@ -1,5 +1,6 @@
 import {fromZonedTime, toZonedTime, formatInTimeZone} from 'date-fns-tz';
 import {
+  ACTIVE_STATUSES,
   DEFAULT_REMINDER_HOUR,
   DEFAULT_REMINDER_MINUTE,
   REMINDER_TIMEZONE,
@@ -58,6 +59,21 @@ export function optionalReminderAt(
   }
   const time = timeHm?.trim() || '09:30';
   return combineIstDateAndTime(date, time);
+}
+
+/** Open Todo or In Progress card whose reminder time has already passed. */
+export function isOverdueOpenReminder(
+  reminderAt: Date | null,
+  status: string,
+  now: Date,
+): boolean {
+  if (!reminderAt) {
+    return false;
+  }
+  if (!ACTIVE_STATUSES.includes(status as (typeof ACTIVE_STATUSES)[number])) {
+    return false;
+  }
+  return reminderAt.getTime() <= now.getTime();
 }
 
 export function isDueReminder(
