@@ -10,7 +10,9 @@ import {
   markNotRequired,
   moveTask,
   reorderColumn,
+  setTaskPriority,
   setTaskReminder,
+  toggleTaskDone,
 } from '@/lib/tasks';
 
 function revalidateAll() {
@@ -26,12 +28,26 @@ export async function createTaskAction(formData: FormData) {
   const notes = String(formData.get('notes') ?? '');
   const reminderDate = String(formData.get('reminderDate') ?? '');
   const reminderTime = String(formData.get('reminderTime') ?? '');
+  const priority = String(formData.get('priority') ?? '');
   await createTask(userId, {
     title,
     notes: notes || undefined,
     reminderDate: reminderDate || undefined,
     reminderTime: reminderTime || undefined,
+    priority,
   });
+  revalidateAll();
+}
+
+export async function setPriorityAction(taskId: string, priority: string) {
+  const userId = await requireUserId();
+  await setTaskPriority(userId, taskId, priority);
+  revalidateAll();
+}
+
+export async function toggleDoneAction(taskId: string) {
+  const userId = await requireUserId();
+  await toggleTaskDone(userId, taskId);
   revalidateAll();
 }
 

@@ -61,6 +61,7 @@ model Task {
   title           String
   notes           String?
   status          String         @default("TODO")
+  priority        String         @default("MEDIUM")
   rank            Int
   reminderAt      DateTime?
   reminderFiredAt DateTime?

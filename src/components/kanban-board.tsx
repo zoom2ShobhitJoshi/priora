@@ -23,6 +23,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import {createTaskAction, moveTaskAction} from '@/app/actions/tasks';
+import {PriorityPicker} from '@/components/priority-picker';
 import {TaskCard, type BoardTask} from '@/components/task-card';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -475,6 +476,9 @@ function AddTaskForm() {
             placeholder="Why this matters"
           />
         </label>
+      </div>
+      <div className="mt-3">
+        <PriorityPicker name="priority" />
       </div>
       <div className="mt-3 grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
         <label className="space-y-1 text-xs text-[var(--muted)]">

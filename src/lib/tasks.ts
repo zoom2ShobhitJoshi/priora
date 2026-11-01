@@ -5,6 +5,7 @@ import {
   type TaskStatus,
 } from '@/lib/constants';
 import {prisma} from '@/lib/db';
+import {parsePriority, statusAfterTick} from '@/lib/priority';
 import {
   combineIstDateAndTime,
   optionalReminderAt,
@@ -37,6 +38,7 @@ export async function createTask(
     notes?: string;
     reminderDate?: string;
     reminderTime?: string;
+    priority?: string;
   },
 ) {
   const title = input.title.trim();
@@ -60,6 +62,7 @@ export async function createTask(
       title,
       notes: input.notes?.trim() || null,
       status: TASK_STATUS.TODO,
+      priority: parsePriority(input.priority),
       rank: (maxRank._max.rank ?? -1) + 1,
       reminderAt,
     },
@@ -96,6 +99,29 @@ export async function moveTask(
         : {}),
     },
   });
+}
+
+export async function setTaskPriority(
+  userId: string,
+  taskId: string,
+  priority: string,
+) {
+  const task = await prisma.task.findFirst({where: {id: taskId, userId}});
+  if (!task) {
+    throw new Error('Task not found');
+  }
+  return prisma.task.update({
+    where: {id: taskId},
+    data: {priority: parsePriority(priority)},
+  });
+}
+
+export async function toggleTaskDone(userId: string, taskId: string) {
+  const task = await prisma.task.findFirst({where: {id: taskId, userId}});
+  if (!task) {
+    throw new Error('Task not found');
+  }
+  return moveTask(userId, taskId, statusAfterTick(task.status), 0);
 }
 
 export async function reorderColumn(
