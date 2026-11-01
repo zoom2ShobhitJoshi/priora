@@ -75,7 +75,7 @@ gh repo create priora --private --source=. --remote=origin --push
 | `AUTH_GOOGLE_SECRET` | Google OAuth client secret |
 | `CRON_SECRET` | random string |
 
-4. Deploy — build runs `prisma migrate deploy` then `next build`
+4. Deploy — the build generates the Prisma client and runs `next build`. Apply schema changes separately with `npx prisma migrate deploy`
 5. Google Cloud → OAuth client → Authorized redirect URI:  
    `https://<your-project>.vercel.app/api/auth/callback/google`  
    Origin: `https://<your-project>.vercel.app`
@@ -92,8 +92,8 @@ Vercel Cron sends requests to `/api/cron/reminders`. If `CRON_SECRET` is set, au
 |---------|----------------|
 | `npm run dev` | Dev server on port **3456** |
 | `npm test` | Unit tests |
-| `npm run build` | Migrate + production build |
-| `npx prisma migrate deploy` | Apply migrations (CI/Vercel/local) |
+| `npm run build` | Production build |
+| `npx prisma migrate deploy` | Apply migrations to the database |
 
 ## Product notes
 
