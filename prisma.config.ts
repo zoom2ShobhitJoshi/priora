@@ -3,13 +3,9 @@
 // npm install --save-dev prisma dotenv
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
+import { migrationDatabaseUrl } from "./src/lib/migration-url";
 
-// Generate runs on `npm install` before a database URL exists (Vercel postinstall).
-// Migrate and the app still require a real DATABASE_URL.
-const databaseUrl =
-  process.env.DATABASE_URL ??
-  "postgresql://127.0.0.1:5432/priora?schema=public";
-
+// Generate does not connect. Migrate uses the direct host so advisory locks work.
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
@@ -17,6 +13,6 @@ export default defineConfig({
   },
   engine: "classic",
   datasource: {
-    url: databaseUrl,
+    url: migrationDatabaseUrl(process.env.DATABASE_URL),
   },
 });
