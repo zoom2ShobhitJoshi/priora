@@ -4,13 +4,12 @@ import {UnreadNavBadge} from '@/components/unread-nav-badge';
 import {Button} from '@/components/ui/button';
 
 type AppNavProps = {
-  active: 'board' | 'history' | 'notifications' | 'settings' | 'assistant';
+  active: 'board' | 'history' | 'notifications' | 'settings';
   userLabel: string;
 };
 
 const links = [
   {href: '/board', key: 'board', label: 'Board'},
-  {href: '/assistant', key: 'assistant', label: 'Agent'},
   {href: '/history', key: 'history', label: 'History'},
   {href: '/notifications', key: 'notifications', label: 'Notifications'},
   {href: '/settings', key: 'settings', label: 'Settings'},

@@ -47,7 +47,11 @@ export function PriorityPicker({
                   type="radio"
                   name={name}
                   value={option}
-                  defaultChecked={option === TASK_PRIORITY.MEDIUM}
+                  checked={onSelect ? value === option : undefined}
+                  defaultChecked={
+                    onSelect ? undefined : option === TASK_PRIORITY.MEDIUM
+                  }
+                  onChange={() => onSelect?.(option)}
                   className="peer sr-only"
                 />
                 <span className="inline-flex h-8 items-center rounded-md border border-[var(--line)] px-3 text-xs text-[var(--ink)] peer-checked:border-[var(--ink)] peer-checked:bg-[var(--ink)] peer-checked:text-[var(--surface)]">

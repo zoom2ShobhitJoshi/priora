@@ -1,4 +1,8 @@
 import {
+  formatDictatedTaskReply,
+  type DictatedTaskDraft,
+} from '@/lib/agent/dictate';
+import {
   AGENT_HELP_TEXT,
   parseAgentIntent,
 } from '@/lib/agent/intents';
@@ -7,8 +11,10 @@ import {
   formatCompletedReport,
   formatSearchReply,
 } from '@/lib/agent/format';
+import {planSpokenChange, type SpokenChangeDraft} from '@/lib/agent/spoken-change';
 import {
   boardStatusCounts,
+  listTasksForSpeech,
   listCompletedInPeriod,
   searchUserTasks,
 } from '@/lib/agent/tools';
@@ -16,6 +22,8 @@ import {
 export type AgentReply = {
   text: string;
   shareable: boolean;
+  draft?: DictatedTaskDraft;
+  change?: SpokenChangeDraft;
 };
 
 export async function runTaskAgent(
@@ -23,7 +31,7 @@ export async function runTaskAgent(
   message: string,
   now: Date = new Date(),
 ): Promise<AgentReply> {
-  const intent = parseAgentIntent(message);
+  const intent = parseAgentIntent(message, now);
 
   switch (intent.type) {
     case 'help':
@@ -47,6 +55,20 @@ export async function runTaskAgent(
         }),
         shareable: true,
       };
+    }
+
+    case 'create':
+      return {
+        text: formatDictatedTaskReply(intent.draft),
+        shareable: false,
+        draft: intent.draft,
+      };
+
+    case 'move':
+    case 'reschedule': {
+      const tasks = await listTasksForSpeech(userId);
+      const planned = planSpokenChange(intent, tasks, message);
+      return {text: planned.text, shareable: false, change: planned.change};
     }
 
     case 'search': {

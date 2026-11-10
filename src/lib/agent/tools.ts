@@ -3,6 +3,30 @@ import {prisma} from '@/lib/db';
 import type {CompletedPeriod} from '@/lib/agent/intents';
 import {istPeriodRange} from '@/lib/agent/periods';
 
+export async function listTasksForSpeech(userId: string) {
+  return prisma.task.findMany({
+    where: {userId},
+    select: {id: true, title: true, status: true},
+    orderBy: [{updatedAt: 'desc'}],
+    take: 200,
+  });
+}
+
+export async function findTasksByTitle(userId: string, query: string) {
+  const q = query.trim();
+  if (!q) {
+    return [];
+  }
+  return prisma.task.findMany({
+    where: {
+      userId,
+      title: {contains: q, mode: 'insensitive'},
+    },
+    select: {id: true, title: true, status: true},
+    orderBy: [{updatedAt: 'desc'}],
+  });
+}
+
 export async function searchUserTasks(userId: string, query: string) {
   const q = query.trim().toLowerCase();
   const tasks = await prisma.task.findMany({

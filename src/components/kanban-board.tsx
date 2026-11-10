@@ -3,10 +3,12 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   useTransition,
   type ReactNode,
 } from 'react';
+import {useRouter} from 'next/navigation';
 import {
   DndContext,
   DragOverlay,
@@ -22,12 +24,18 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import {createTaskAction, moveTaskAction} from '@/app/actions/tasks';
-import {PriorityPicker} from '@/components/priority-picker';
+import {Mic} from 'lucide-react';
+import {askTaskAgentAction} from '@/app/actions/agent';
+import {interpretSpokenAction} from '@/app/actions/speech';
+import {
+  applySpokenChangeAction,
+  createDictatedTaskAction,
+  deleteTaskAction,
+  moveTaskAction,
+} from '@/app/actions/tasks';
+import {useSpeechInput} from '@/components/use-speech-input';
 import {TaskCard, type BoardTask} from '@/components/task-card';
 import {Button} from '@/components/ui/button';
-import {Input} from '@/components/ui/input';
-import {Textarea} from '@/components/ui/textarea';
 import {
   BOARD_LIMIT_OPTIONS,
   BOARD_PERIOD_OPTIONS,
@@ -40,6 +48,15 @@ import {
   type BoardPeriod,
   type BoardPriority,
 } from '@/lib/board-filter';
+import {parseAgentIntent} from '@/lib/agent/intents';
+import {
+  parseTaskFormDictation,
+  resolveAmbiguousSchedule,
+  type DictatedTaskDraft,
+} from '@/lib/agent/dictate';
+import type {SpokenChangeDraft} from '@/lib/agent/spoken-change';
+import {combineIstDateAndTime, formatReminderIst} from '@/lib/reminder-time';
+import {PRIORITY_LABELS} from '@/lib/priority';
 import {
   BOARD_COLUMNS,
   COLUMN_LABELS,
@@ -471,52 +488,296 @@ function BoardColumnTasks({
   );
 }
 
+type CaptureNotice =
+  | {kind: 'text'; text: string}
+  | {kind: 'undo'; text: string; taskId: string}
+  | {kind: 'ampm-create'; draft: DictatedTaskDraft}
+  | {kind: 'ampm-change'; change: SpokenChangeDraft};
+
 function AddTaskForm() {
+  const router = useRouter();
+  const [line, setLine] = useState('');
+  const [notice, setNotice] = useState<CaptureNotice | null>(null);
+  const [pending, setPending] = useState(false);
+  const busy = useRef(false);
+
+  async function run(raw: string) {
+    const text = raw.trim();
+    if (!text || busy.current) {
+      return;
+    }
+    busy.current = true;
+    setPending(true);
+    try {
+      const heard = await interpretSpokenAction(text);
+      if (heard.kind === 'change') {
+        await finishChange(heard);
+        return;
+      }
+      if (heard.kind === 'create') {
+        await saveDictation(heard.draft);
+        return;
+      }
+      const intent = parseAgentIntent(text);
+      if (intent.type === 'move' || intent.type === 'reschedule') {
+        const reply = await askTaskAgentAction(text);
+        await finishChange({text: reply.text, change: reply.change});
+        return;
+      }
+      const draft =
+        intent.type === 'create'
+          ? intent.draft
+          : parseTaskFormDictation(text, new Date());
+      await saveDictation(draft);
+    } catch {
+      setNotice({kind: 'text', text: 'That did not go through. Try again.'});
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+
+  async function saveDictation(draft: DictatedTaskDraft | null) {
+    if (!draft?.title.trim()) {
+      setNotice({
+        kind: 'text',
+        text: 'Say a task, or name a card to move.',
+      });
+      return;
+    }
+    if (draft.warnings.includes('missing_ampm') && !draft.reminderTime) {
+      setNotice({kind: 'ampm-create', draft});
+      return;
+    }
+    const created = await createDictatedTaskAction({
+      title: draft.title,
+      notes: draft.notes || undefined,
+      priority: draft.priority,
+      reminderDate: draft.reminderDate || undefined,
+      reminderTime: draft.reminderTime || undefined,
+    });
+    setLine('');
+    setNotice({kind: 'undo', text: addedLine(draft), taskId: created.id});
+    router.refresh();
+  }
+
+  async function finishChange(heard: {
+    text: string;
+    change?: SpokenChangeDraft;
+  }) {
+    const change = heard.change;
+    if (!change) {
+      setLine('');
+      setNotice({kind: 'text', text: heard.text});
+      return;
+    }
+    if (change.warnings.includes('missing_ampm') && !change.reminderTime) {
+      setNotice({kind: 'ampm-change', change});
+      return;
+    }
+    await applyChange(change);
+  }
+
+  async function applyChange(change: SpokenChangeDraft) {
+    await applySpokenChangeAction({
+      taskId: change.taskId,
+      kind: change.kind,
+      status: change.status,
+      reminderDate: change.reminderDate ?? undefined,
+      reminderTime: change.reminderTime ?? undefined,
+    });
+    setLine('');
+    setNotice({kind: 'text', text: changeLine(change)});
+    router.refresh();
+  }
+
+  async function chooseAmpm(ampm: 'am' | 'pm') {
+    if (!notice || busy.current) {
+      return;
+    }
+    busy.current = true;
+    setPending(true);
+    try {
+    if (notice.kind === 'ampm-create') {
+      const draft = notice.draft;
+      if (!draft.ambiguousTime) {
+        return;
+      }
+      const resolved = resolveAmbiguousSchedule(
+        draft.reminderDate,
+        draft.ambiguousTime,
+        ampm,
+        new Date(),
+      );
+      const next = {
+        ...draft,
+        reminderDate: resolved.reminderDate,
+        reminderTime: resolved.reminderTime,
+        ambiguousTime: null,
+        warnings: draft.warnings.filter((warning) => warning !== 'missing_ampm'),
+      };
+      const created = await createDictatedTaskAction({
+        title: next.title,
+        notes: next.notes || undefined,
+        priority: next.priority,
+        reminderDate: next.reminderDate || undefined,
+        reminderTime: next.reminderTime || undefined,
+      });
+      setLine('');
+      setNotice({kind: 'undo', text: addedLine(next), taskId: created.id});
+      router.refresh();
+      return;
+    }
+    if (notice.kind !== 'ampm-change' || !notice.change.ambiguousTime) {
+      return;
+    }
+    const resolved = resolveAmbiguousSchedule(
+      notice.change.reminderDate,
+      notice.change.ambiguousTime,
+      ampm,
+      new Date(),
+    );
+    await applyChange({
+      ...notice.change,
+      reminderDate: resolved.reminderDate,
+      reminderTime: resolved.reminderTime,
+      ambiguousTime: null,
+      warnings: notice.change.warnings.filter(
+        (warning) => warning !== 'missing_ampm',
+      ),
+    });
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+
+  const speech = useSpeechInput({
+    onPartial: setLine,
+    onFinal: (text) => {
+      setLine(text);
+      void run(text);
+    },
+  });
+
   return (
-    <form
-      action={createTaskAction}
-      className="rounded-2xl border border-[var(--line)] bg-[var(--surface)]/90 p-4 shadow-sm"
-    >
-      <h2 className="font-[family-name:var(--font-display)] text-lg text-[var(--ink)]">
-        Add priority
-      </h2>
-      <p className="mt-1 text-sm text-[var(--muted)]">
-        New items land in Todo. Drag them across the board as you work.
-      </p>
-      <div className="mt-3 grid gap-3 md:grid-cols-[1fr_1fr] md:items-end">
-        <label className="space-y-1 text-xs text-[var(--muted)]">
-          Title
-          <Input name="title" required placeholder="Ship reminder flow" />
-        </label>
-        <label className="space-y-1 text-xs text-[var(--muted)]">
-          Notes (optional)
-          <Textarea
-            name="notes"
-            rows={1}
-            className="min-h-10"
-            placeholder="Why this matters"
+    <div>
+      <form
+        className="rounded-full border border-[var(--line)] bg-[var(--surface)] shadow-sm"
+        onSubmit={(event) => {
+          event.preventDefault();
+          speech.stop({discard: true});
+          void run(line);
+        }}
+      >
+        <label className="flex items-center gap-2 pr-1.5 pl-4">
+          <span className="sr-only">Tell Priora</span>
+          <input
+            value={line}
+            readOnly={speech.listening}
+            onChange={(event) => setLine(event.target.value)}
+            placeholder="Add a task, move one, or set a reminder"
+            className="h-12 min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)]"
           />
+          {speech.supported ? (
+            <button
+              type="button"
+              aria-label={speech.listening ? 'Stop listening' : 'Talk'}
+              disabled={pending}
+              onClick={speech.toggle}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                speech.listening
+                  ? 'bg-[var(--accent)] text-white'
+                  : 'text-[var(--ink)] hover:bg-[var(--surface-muted)]'
+              }`}
+            >
+              <Mic className="h-4 w-4" />
+            </button>
+          ) : null}
         </label>
-      </div>
-      <div className="mt-3">
-        <PriorityPicker name="priority" />
-      </div>
-      <div className="mt-3 grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
-        <label className="space-y-1 text-xs text-[var(--muted)]">
-          Reminder date (optional, IST)
-          <Input type="date" name="reminderDate" />
-        </label>
-        <label className="space-y-1 text-xs text-[var(--muted)]">
-          Reminder time (optional)
-          <Input type="time" name="reminderTime" defaultValue="09:30" />
-        </label>
-        <Button type="submit" variant="accent">
-          Add to Todo
-        </Button>
-      </div>
-      <p className="mt-2 text-xs text-[var(--muted)]">
-        Leave the date blank to skip a reminder. Time defaults to 9:30 AM IST.
-      </p>
-    </form>
+      </form>
+      {speech.listening ? (
+        <p className="mt-2 px-4 text-xs text-[var(--muted)]">Listening</p>
+      ) : null}
+      {speech.error ? (
+        <p className="mt-2 px-4 text-xs text-[var(--accent)]">{speech.error}</p>
+      ) : null}
+      {notice ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2 px-4 text-sm text-[var(--ink)]">
+          <p className="whitespace-pre-wrap">
+            {notice.kind === 'text' || notice.kind === 'undo'
+              ? notice.text
+              : 'Choose am or pm.'}
+          </p>
+          {notice.kind === 'undo' ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void deleteTaskAction(notice.taskId).then(() => {
+                  setNotice(null);
+                  router.refresh();
+                });
+              }}
+            >
+              Undo
+            </Button>
+          ) : null}
+          {notice.kind === 'ampm-create' || notice.kind === 'ampm-change' ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void chooseAmpm('am')}
+              >
+                AM
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void chooseAmpm('pm')}
+              >
+                PM
+              </Button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
+}
+
+function addedLine(draft: DictatedTaskDraft): string {
+  const bits = [draft.title];
+  if (draft.priority !== 'MEDIUM') {
+    bits.push(PRIORITY_LABELS[draft.priority]);
+  }
+  if (draft.reminderDate && draft.reminderTime) {
+    bits.push(
+      formatReminderIst(
+        combineIstDateAndTime(draft.reminderDate, draft.reminderTime),
+      ),
+    );
+  }
+  const line = `Added ${bits.join(' · ')}`;
+  if (draft.warnings.includes('skipped_date')) {
+    return `${line}. I left out a date I could not read.`;
+  }
+  return line;
+}
+
+function changeLine(change: SpokenChangeDraft): string {
+  if (change.kind === 'move' && change.status) {
+    return `Moved ${change.title} to ${COLUMN_LABELS[change.status]}.`;
+  }
+  if (change.reminderDate && change.reminderTime) {
+    const when = formatReminderIst(
+      combineIstDateAndTime(change.reminderDate, change.reminderTime),
+    );
+    return `Reminder set on ${change.title} for ${when}.`;
+  }
+  return `Updated ${change.title}.`;
 }

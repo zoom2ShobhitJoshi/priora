@@ -69,6 +69,18 @@ export async function createTask(
   });
 }
 
+export async function moveTaskToEnd(
+  userId: string,
+  taskId: string,
+  status: TaskStatus,
+) {
+  const maxRank = await prisma.task.aggregate({
+    where: {userId, status},
+    _max: {rank: true},
+  });
+  return moveTask(userId, taskId, status, (maxRank._max.rank ?? -1) + 1);
+}
+
 export async function moveTask(
   userId: string,
   taskId: string,
