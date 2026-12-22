@@ -5,12 +5,29 @@ import {useRef, useState, type CSSProperties, type MouseEvent} from 'react';
 import {UnreadNavBadge} from '@/components/unread-nav-badge';
 import {cn} from '@/lib/utils';
 
-export type NavKey = 'board' | 'history' | 'notifications' | 'settings';
+export type NavKey =
+  | 'board'
+  | 'upcoming'
+  | 'history'
+  | 'notifications'
+  | 'settings';
 
-const links: Array<{href: string; key: NavKey; label: string}> = [
+const links: Array<{
+  href: string;
+  key: NavKey;
+  label: string;
+  /** Used on phones, where five full labels do not fit. */
+  short?: string;
+}> = [
   {href: '/board', key: 'board', label: 'Board'},
+  {href: '/upcoming', key: 'upcoming', label: 'Upcoming'},
   {href: '/history', key: 'history', label: 'History'},
-  {href: '/notifications', key: 'notifications', label: 'Notifications'},
+  {
+    href: '/notifications',
+    key: 'notifications',
+    label: 'Notifications',
+    short: 'Alerts',
+  },
   {href: '/settings', key: 'settings', label: 'Settings'},
 ];
 
@@ -69,7 +86,7 @@ export function NavLinks({active}: {active: NavKey}) {
             aria-current={isActive ? 'page' : undefined}
             onClick={(event) => onClick(event, link.key)}
             className={cn(
-              'relative flex min-h-11 items-center rounded-full px-2.5 text-[13px] whitespace-nowrap transition-colors duration-[250ms] min-[400px]:px-3 min-[400px]:text-sm md:px-4 md:text-base',
+              'relative flex min-h-11 items-center rounded-full px-1.5 text-[13px] whitespace-nowrap transition-colors duration-[250ms] min-[360px]:px-2 min-[430px]:px-2.5 min-[430px]:text-sm md:px-3 lg:px-4 lg:text-base',
               link.key === current
                 ? 'font-semibold text-[var(--on-mint)]'
                 : 'text-white',
@@ -83,7 +100,14 @@ export function NavLinks({active}: {active: NavKey}) {
               />
             ) : null}
             <span className="relative z-10 flex items-center">
-              {link.label}
+              {link.short ? (
+                <>
+                  <span className="md:hidden">{link.short}</span>
+                  <span className="hidden md:inline">{link.label}</span>
+                </>
+              ) : (
+                link.label
+              )}
               {link.key === 'notifications' ? <UnreadNavBadge /> : null}
             </span>
           </Link>

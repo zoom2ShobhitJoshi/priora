@@ -1,6 +1,38 @@
 # Priora
 
-Personal priority board with **Todo → In Progress → Completed**, per-user Google (or local Dev) sign-in, IST reminders (default **9:30 AM**), and an in-app **Notifications** inbox.
+A personal priority board. Type or say a task, rank it, and see what is due next.
+
+**Live app:** [priora-one-rho.vercel.app](https://priora-one-rho.vercel.app)
+
+![Priora board with Todo, In Progress and Completed columns](docs/screenshots/board.jpg)
+
+## Features
+
+- **Board:** drag cards between Todo, In Progress and Completed, and filter by period, priority or count.
+- **Quick add:** type or speak a line such as "Call the bank on Saturday" to add a task, move a card or set a reminder.
+- **Upcoming:** every open task with a reminder, grouped into Overdue, Today, Tomorrow, This week and Later.
+- **Edit a task:** open a card to rename it, change its priority or reminder, or delete it by holding the button.
+- **Fix a title by voice:** say only the change, such as "change Monday to Friday" or "add the letter a to prior", and check it before saving.
+- **Notifications:** reminders arrive in an in-app inbox, with a chime while Priora is open.
+- **History:** completed tasks and tasks marked not required.
+- **Ask Priora:** find a task, or get a summary of the board or of completed work.
+- **Light and dark mode**, on desktop and phone.
+
+Times are in Indian Standard Time, and reminders default to 9:30 AM. Each signed-in user sees only their own tasks.
+
+## Screenshots
+
+All tasks shown are samples.
+
+| Upcoming | Edit a task |
+| --- | --- |
+| ![Upcoming page with tasks grouped by day](docs/screenshots/upcoming.jpg) | ![An open task with rename, priority, reminder and delete controls](docs/screenshots/edit-task.jpg) |
+
+| Dark mode | History |
+| --- | --- |
+| ![Board in dark mode](docs/screenshots/board-dark.jpg) | ![History page](docs/screenshots/history.jpg) |
+
+<img src="docs/screenshots/phone.jpg" alt="Upcoming page on a phone" width="280"> <img src="docs/screenshots/edit-by-voice.jpg" alt="A title fixed by voice, with an Undo button, on a phone" width="280">
 
 ## Stack
 
@@ -13,7 +45,8 @@ Personal priority board with **Todo → In Progress → Completed**, per-user Go
 ## Local setup
 
 ```bash
-cd /Users/shobhitjoshi/Developer/priora
+git clone https://github.com/zoom2ShobhitJoshi/priora.git
+cd priora
 cp .env.example .env
 npm install
 # Put your Neon DATABASE_URL in .env, then:
@@ -33,6 +66,7 @@ Open [http://localhost:3456](http://localhost:3456).
 | `AUTH_DEV_LOGIN` | `true` for Dev sign-in; use `false` in production with Google |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Google Sign-In |
 | `CRON_SECRET` | Bearer token for `/api/cron/reminders` |
+| `GEMINI_API_KEY` | Optional. Cleans up spoken tasks with Gemini; without it, built-in rules are used |
 
 ## Deploy (Neon + Vercel + GitHub)
 
@@ -52,7 +86,6 @@ Open [http://localhost:3456](http://localhost:3456).
 
 ```bash
 gh auth login -h github.com
-cd /Users/shobhitjoshi/Developer/priora
 git init
 git add .
 git commit -m "Initial Priora app with Neon/Vercel deploy setup"
@@ -94,11 +127,3 @@ Vercel Cron sends requests to `/api/cron/reminders`. If `CRON_SECRET` is set, au
 | `npm test` | Unit tests |
 | `npm run build` | Production build |
 | `npx prisma migrate deploy` | Apply migrations to the database |
-
-## Product notes
-
-- Reminders: date + time; default **09:30 IST**
-- Fired reminders → **Notifications** (+ chime when the app is open)
-- Board filters: period + per-column limit
-- Task agent: find tasks / daily-weekly-monthly completed reports
-- Each signed-in user only sees their own data

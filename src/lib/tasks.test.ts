@@ -26,7 +26,7 @@ vi.mock('@/lib/db', () => {
   };
 });
 
-import {moveTask, moveTaskToEnd} from '@/lib/tasks';
+import {moveTask, moveTaskToEnd, renameTask} from '@/lib/tasks';
 
 const finishedAt = new Date('2026-11-01T04:00:00.000Z');
 
@@ -89,5 +89,34 @@ describe('moveTaskToEnd', () => {
     await moveTaskToEnd('u1', 'a', 'TODO');
     expect(savedOrder()).toEqual(['b', 'c', 'a']);
     expect(db.update.mock.calls[0][0].data.rank).toBe(2);
+  });
+});
+
+describe('renameTask', () => {
+  it('saves the trimmed title on the user\'s own task', async () => {
+    await renameTask('u1', 'a', '  Call the bank ');
+    expect(db.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'a',
+      userId: 'u1',
+    });
+    expect(db.update.mock.calls[0][0]).toEqual({
+      where: {id: 'a'},
+      data: {title: 'Call the bank'},
+    });
+  });
+
+  it('refuses an empty title', async () => {
+    await expect(renameTask('u1', 'a', '  ')).rejects.toThrow(
+      'Title is required',
+    );
+    expect(db.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses a task that is not the user\'s', async () => {
+    db.findFirst.mockResolvedValue(null);
+    await expect(renameTask('u1', 'a', 'New')).rejects.toThrow(
+      'Task not found',
+    );
+    expect(db.update).not.toHaveBeenCalled();
   });
 });

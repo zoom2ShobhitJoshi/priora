@@ -10,6 +10,7 @@ import {
   markNotRequired,
   moveTask,
   moveTaskToEnd,
+  renameTask,
   reorderColumn,
   setTaskPriority,
   setTaskReminder,
@@ -19,6 +20,7 @@ import {
 function revalidateAll() {
   revalidatePath('/');
   revalidatePath('/board');
+  revalidatePath('/upcoming');
   revalidatePath('/history');
   revalidatePath('/notifications');
 }
@@ -90,6 +92,12 @@ function isBoardStatus(status: TaskStatus | undefined): status is TaskStatus {
     status === TASK_STATUS.COMPLETED ||
     status === TASK_STATUS.NOT_REQUIRED
   );
+}
+
+export async function renameTaskAction(taskId: string, title: string) {
+  const userId = await requireUserId();
+  await renameTask(userId, taskId, title);
+  revalidateAll();
 }
 
 export async function setPriorityAction(taskId: string, priority: string) {

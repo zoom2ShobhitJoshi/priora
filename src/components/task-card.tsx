@@ -3,7 +3,7 @@
 import {useSortable} from '@dnd-kit/sortable';
 import {CSS} from '@dnd-kit/utilities';
 import {Bell, Check, GripVertical} from 'lucide-react';
-import type {CSSProperties, ReactNode} from 'react';
+import {useRef, useState, type CSSProperties, type ReactNode} from 'react';
 import {
   markNotRequiredAction,
   moveTaskAction,
@@ -13,6 +13,7 @@ import {
 import {HoldToDelete} from '@/components/hold-to-delete';
 import {PriorityPicker} from '@/components/priority-picker';
 import {ReminderForm} from '@/components/reminder-form';
+import {RenameForm} from '@/components/rename-form';
 import {Button} from '@/components/ui/button';
 import {TASK_STATUS, type TaskStatus} from '@/lib/constants';
 import {
@@ -46,6 +47,9 @@ type TaskCardProps = {
   landing?: boolean;
   /** When false, skip dnd-kit hooks (SSR / pre-mount). */
   dragEnabled?: boolean;
+  /** The drag handle, or its placeholder before drag is ready. */
+  showHandle?: boolean;
+  formatDate?: (date: Date) => string;
 };
 
 export function TaskCard({
@@ -54,6 +58,8 @@ export function TaskCard({
   onToggle,
   landing = false,
   dragEnabled = true,
+  showHandle = true,
+  formatDate,
 }: TaskCardProps) {
   if (!dragEnabled) {
     return (
@@ -61,10 +67,13 @@ export function TaskCard({
         task={task}
         expanded={expanded}
         onToggle={onToggle}
+        formatDate={formatDate}
         dragHandle={
-          <span className="mt-0.5 text-[var(--muted)]" aria-hidden>
-            <GripVertical className="h-4 w-4" />
-          </span>
+          showHandle ? (
+            <span className="mt-0.5 text-[var(--muted)]" aria-hidden>
+              <GripVertical className="h-4 w-4" />
+            </span>
+          ) : null
         }
       />
     );
@@ -127,6 +136,7 @@ function TaskCardFrame({
   style,
   isDragging = false,
   landing = false,
+  formatDate = formatReminderIst,
 }: {
   task: BoardTask;
   expanded: boolean;
@@ -136,11 +146,14 @@ function TaskCardFrame({
   style?: CSSProperties;
   isDragging?: boolean;
   landing?: boolean;
+  formatDate?: (date: Date) => string;
 }) {
+  const [renaming, setRenaming] = useState(false);
+  const renameButton = useRef<HTMLButtonElement>(null);
   const reminderAt = task.reminderAt ? new Date(task.reminderAt) : null;
   const overdue = isOverdueOpenReminder(reminderAt, task.status, new Date());
   const reminderLabel = reminderAt
-    ? `${overdue ? 'Overdue · ' : ''}${formatReminderIst(reminderAt)}`
+    ? `${overdue ? 'Overdue · ' : ''}${formatDate(reminderAt)}`
     : null;
   const priority = parsePriority(task.priority);
   const done = task.status === TASK_STATUS.COMPLETED;
@@ -213,6 +226,16 @@ function TaskCardFrame({
 
           {expanded ? (
             <div className="mt-3 space-y-3">
+              {renaming ? (
+                <RenameForm
+                  taskId={task.id}
+                  title={task.title}
+                  onClose={() => {
+                    setRenaming(false);
+                    renameButton.current?.focus();
+                  }}
+                />
+              ) : null}
               <PriorityPicker
                 value={priority}
                 onSelect={(next: TaskPriority) =>
@@ -238,6 +261,16 @@ function TaskCardFrame({
                   status={TASK_STATUS.COMPLETED}
                   label="Complete"
                 />
+                <Button
+                  ref={renameButton}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-expanded={renaming}
+                  onClick={() => setRenaming((open) => !open)}
+                >
+                  Rename
+                </Button>
                 <Button
                   size="sm"
                   variant="ghost"
