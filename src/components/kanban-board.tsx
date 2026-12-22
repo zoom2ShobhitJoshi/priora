@@ -34,6 +34,7 @@ import {
   moveTaskAction,
 } from '@/app/actions/tasks';
 import {useSpeechInput} from '@/components/use-speech-input';
+import {VoiceWave} from '@/components/voice-wave';
 import {TaskCard, type BoardTask} from '@/components/task-card';
 import {Button} from '@/components/ui/button';
 import {
@@ -57,6 +58,7 @@ import {
 import type {SpokenChangeDraft} from '@/lib/agent/spoken-change';
 import {combineIstDateAndTime, formatReminderIst} from '@/lib/reminder-time';
 import {PRIORITY_LABELS} from '@/lib/priority';
+import {dropIndex} from '@/lib/task-order';
 import {
   BOARD_COLUMNS,
   COLUMN_LABELS,
@@ -72,6 +74,7 @@ type KanbanBoardProps = {
 export function KanbanBoard({tasks}: KanbanBoardProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [landingId, setLandingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<BoardFilter>(DEFAULT_BOARD_FILTER);
   const [filterReady, setFilterReady] = useState(false);
   const [dndReady, setDndReady] = useState(false);
@@ -162,6 +165,7 @@ export function KanbanBoard({tasks}: KanbanBoardProps) {
     if (!activeTaskLocal) return;
 
     const overId = String(over.id);
+    if (overId === taskId) return;
     let nextStatus = activeTaskLocal.status as TaskStatus;
     let nextRank = 0;
 
@@ -173,9 +177,10 @@ export function KanbanBoard({tasks}: KanbanBoardProps) {
       const overTask = tasks.find((t) => t.id === overId);
       if (!overTask) return;
       nextStatus = overTask.status as TaskStatus;
-      const columnTasks = byStatus[nextStatus].filter((t) => t.id !== taskId);
-      const overIndex = columnTasks.findIndex((t) => t.id === overId);
-      nextRank = overIndex < 0 ? columnTasks.length : overIndex;
+      nextRank = dropIndex(
+        byStatus[nextStatus].map((t) => t.id),
+        overId,
+      );
     }
 
     startTransition(() => {
@@ -185,7 +190,7 @@ export function KanbanBoard({tasks}: KanbanBoardProps) {
 
   return (
     <div className="space-y-6">
-      <AddTaskForm />
+      <AddTaskForm onLand={setLandingId} />
       <BoardFilterBar
         filter={filter}
         totalHidden={totalHidden}
@@ -208,6 +213,7 @@ export function KanbanBoard({tasks}: KanbanBoardProps) {
                 hiddenCount={hiddenByStatus[status]}
                 totalCount={byStatus[status].length}
                 expandedId={expandedId}
+                landingId={landingId}
                 dragEnabled
                 onToggle={(id) =>
                   setExpandedId((current) => (current === id ? null : id))
@@ -217,8 +223,8 @@ export function KanbanBoard({tasks}: KanbanBoardProps) {
           </div>
           <DragOverlay>
             {activeTask ? (
-              <div className="rounded-xl border border-[var(--accent)] bg-[var(--surface)] p-3 shadow-lg">
-                <p className="font-medium">{activeTask.title}</p>
+              <div className="rotate-2 rounded-xl bg-[var(--surface)] p-3 shadow-[0_18px_50px_#0004,0_0_0_1px_var(--line)]">
+                <p className="font-semibold">{activeTask.title}</p>
               </div>
             ) : null}
           </DragOverlay>
@@ -233,6 +239,7 @@ export function KanbanBoard({tasks}: KanbanBoardProps) {
               hiddenCount={hiddenByStatus[status]}
               totalCount={byStatus[status].length}
               expandedId={expandedId}
+              landingId={null}
               dragEnabled={false}
               onToggle={(id) =>
                 setExpandedId((current) => (current === id ? null : id))
@@ -255,12 +262,12 @@ function BoardFilterBar({
   onChange: (next: BoardFilter) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)]/90 px-4 py-3">
+    <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="flex flex-wrap gap-3">
         <label className="space-y-1 text-xs text-[var(--muted)]">
           Period
           <select
-            className="block h-10 min-w-40 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
+            className="block h-11 min-w-36 rounded-lg border border-[var(--edge)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
             value={filter.period}
             onChange={(event) =>
               onChange({
@@ -279,7 +286,7 @@ function BoardFilterBar({
         <label className="space-y-1 text-xs text-[var(--muted)]">
           Priority
           <select
-            className="block h-10 min-w-40 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
+            className="block h-11 min-w-36 rounded-lg border border-[var(--edge)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
             value={filter.priority ?? 'all'}
             onChange={(event) =>
               onChange({
@@ -298,7 +305,7 @@ function BoardFilterBar({
         <label className="space-y-1 text-xs text-[var(--muted)]">
           Show
           <select
-            className="block h-10 min-w-40 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
+            className="block h-11 min-w-36 rounded-lg border border-[var(--edge)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)]"
             value={String(filter.limit)}
             onChange={(event) => {
               const raw = event.target.value;
@@ -333,6 +340,7 @@ function BoardColumn({
   hiddenCount,
   totalCount,
   expandedId,
+  landingId,
   onToggle,
   dragEnabled,
 }: {
@@ -341,6 +349,7 @@ function BoardColumn({
   hiddenCount: number;
   totalCount: number;
   expandedId: string | null;
+  landingId: string | null;
   onToggle: (id: string) => void;
   dragEnabled: boolean;
 }) {
@@ -356,6 +365,7 @@ function BoardColumn({
           tasks={tasks}
           totalCount={totalCount}
           expandedId={expandedId}
+          landingId={landingId}
           onToggle={onToggle}
           dragEnabled={false}
         />
@@ -370,6 +380,7 @@ function BoardColumn({
       hiddenCount={hiddenCount}
       totalCount={totalCount}
       expandedId={expandedId}
+      landingId={landingId}
       onToggle={onToggle}
     />
   );
@@ -381,6 +392,7 @@ function DroppableBoardColumn({
   hiddenCount,
   totalCount,
   expandedId,
+  landingId,
   onToggle,
 }: {
   status: TaskStatus;
@@ -388,6 +400,7 @@ function DroppableBoardColumn({
   hiddenCount: number;
   totalCount: number;
   expandedId: string | null;
+  landingId: string | null;
   onToggle: (id: string) => void;
 }) {
   const {setNodeRef, isOver} = useDroppable({id: status});
@@ -409,6 +422,7 @@ function DroppableBoardColumn({
           tasks={tasks}
           totalCount={totalCount}
           expandedId={expandedId}
+          landingId={landingId}
           onToggle={onToggle}
           dragEnabled
         />
@@ -437,15 +451,15 @@ function BoardColumnShell({
   return (
     <section
       ref={setNodeRef}
-      className={`min-h-[320px] rounded-2xl border border-[var(--line)] bg-[var(--surface-muted)]/70 p-3 ${
+      className={`min-h-[320px] rounded-2xl bg-[var(--pale)] p-3 transition-shadow ${
         isOver ? 'ring-2 ring-[var(--accent)]' : ''
       }`}
     >
       <div className="mb-3 flex items-center justify-between gap-2 px-1">
-        <h2 className="font-[family-name:var(--font-display)] text-lg text-[var(--ink)]">
+        <h2 className="text-xl text-[var(--ink)]">
           {COLUMN_LABELS[status]}
         </h2>
-        <span className="rounded-full bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--muted)]">
+        <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-xs font-semibold text-[var(--ink)] tabular-nums">
           {hiddenCount > 0 ? `${taskCount} of ${totalCount}` : taskCount}
         </span>
       </div>
@@ -458,12 +472,14 @@ function BoardColumnTasks({
   tasks,
   totalCount,
   expandedId,
+  landingId,
   onToggle,
   dragEnabled,
 }: {
   tasks: BoardTask[];
   totalCount: number;
   expandedId: string | null;
+  landingId: string | null;
   onToggle: (id: string) => void;
   dragEnabled: boolean;
 }) {
@@ -480,11 +496,37 @@ function BoardColumnTasks({
             task={task}
             expanded={expandedId === task.id}
             onToggle={() => onToggle(task.id)}
+            landing={landingId === task.id}
             dragEnabled={dragEnabled}
           />
         ))
       )}
     </div>
+  );
+}
+
+/** The button shrinks into a progress bar while Priora works, then returns. */
+function AddButton({pending}: {pending: boolean}) {
+  return (
+    <span className="grid h-11 w-16 shrink-0 sm:w-20 place-items-center">
+      <button
+        type="submit"
+        aria-label={pending ? 'Working' : 'Add'}
+        disabled={pending}
+        className={`relative w-full overflow-hidden rounded-full text-sm font-semibold text-[var(--on-mint)] transition-[height,background-color] duration-[400ms] ease-[cubic-bezier(.3,1,.4,1)] ${
+          pending ? 'h-2.5 bg-[var(--surface-muted)]' : 'h-11 bg-[var(--mint)]'
+        }`}
+      >
+        {pending ? (
+          <span
+            aria-hidden
+            className="slide-bar absolute inset-y-0 left-0 w-2/5 rounded-full bg-[var(--mint)]"
+          />
+        ) : (
+          'Add'
+        )}
+      </button>
+    </span>
   );
 }
 
@@ -494,7 +536,7 @@ type CaptureNotice =
   | {kind: 'ampm-create'; draft: DictatedTaskDraft}
   | {kind: 'ampm-change'; change: SpokenChangeDraft};
 
-function AddTaskForm() {
+function AddTaskForm({onLand}: {onLand: (taskId: string) => void}) {
   const router = useRouter();
   const [line, setLine] = useState('');
   const [notice, setNotice] = useState<CaptureNotice | null>(null);
@@ -557,6 +599,7 @@ function AddTaskForm() {
       reminderTime: draft.reminderTime || undefined,
     });
     setLine('');
+    onLand(created.id);
     setNotice({kind: 'undo', text: addedLine(draft), taskId: created.id});
     router.refresh();
   }
@@ -587,6 +630,9 @@ function AddTaskForm() {
       reminderTime: change.reminderTime ?? undefined,
     });
     setLine('');
+    if (change.kind === 'move') {
+      onLand(change.taskId);
+    }
     setNotice({kind: 'text', text: changeLine(change)});
     router.refresh();
   }
@@ -624,6 +670,7 @@ function AddTaskForm() {
         reminderTime: next.reminderTime || undefined,
       });
       setLine('');
+      onLand(created.id);
       setNotice({kind: 'undo', text: addedLine(next), taskId: created.id});
       router.refresh();
       return;
@@ -663,21 +710,22 @@ function AddTaskForm() {
   return (
     <div>
       <form
-        className="rounded-full border border-[var(--line)] bg-[var(--surface)] shadow-sm"
+        className="on-hero rounded-2xl"
         onSubmit={(event) => {
           event.preventDefault();
           speech.stop({discard: true});
           void run(line);
         }}
       >
-        <label className="flex items-center gap-2 pr-1.5 pl-4">
-          <span className="sr-only">Tell Priora</span>
+        <div className="flex items-center gap-2 py-3 pr-3 pl-4 sm:gap-3 sm:pl-5">
+          <VoiceWave on={speech.listening} />
           <input
+            aria-label="Tell Priora"
             value={line}
             readOnly={speech.listening}
             onChange={(event) => setLine(event.target.value)}
             placeholder="Add a task, move one, or set a reminder"
-            className="h-12 min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)]"
+            className="h-11 min-w-0 flex-1 rounded-md bg-transparent text-base text-ellipsis text-[var(--ink)] sm:text-lg placeholder:text-[var(--muted)]"
           />
           {speech.supported ? (
             <button
@@ -685,22 +733,23 @@ function AddTaskForm() {
               aria-label={speech.listening ? 'Stop listening' : 'Talk'}
               disabled={pending}
               onClick={speech.toggle}
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-200 active:scale-95 ${
                 speech.listening
-                  ? 'bg-[var(--accent)] text-white'
-                  : 'text-[var(--ink)] hover:bg-[var(--surface-muted)]'
+                  ? 'bg-[var(--mint)] text-[var(--on-mint)]'
+                  : 'bg-[var(--surface-muted)] text-[var(--ink)]'
               }`}
             >
               <Mic className="h-4 w-4" />
             </button>
           ) : null}
-        </label>
+          <AddButton pending={pending} />
+        </div>
       </form>
       {speech.listening ? (
         <p className="mt-2 px-4 text-xs text-[var(--muted)]">Listening</p>
       ) : null}
       {speech.error ? (
-        <p className="mt-2 px-4 text-xs text-[var(--accent)]">{speech.error}</p>
+        <p className="mt-2 px-4 text-sm text-[var(--danger)]">{speech.error}</p>
       ) : null}
       {notice ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 px-4 text-sm text-[var(--ink)]">

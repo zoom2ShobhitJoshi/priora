@@ -22,7 +22,7 @@ export function ReminderForm({taskId, reminderAt}: ReminderFormProps) {
 
   return (
     <div className="space-y-2 border-t border-[var(--line)] pt-3">
-      <p className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+      <p className="text-xs font-semibold text-[var(--ink)]">
         Reminder (IST)
       </p>
       <form action={setReminderAction} className="flex flex-wrap items-end gap-2">

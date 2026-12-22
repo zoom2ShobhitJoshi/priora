@@ -10,12 +10,14 @@ import {
   setPriorityAction,
   toggleDoneAction,
 } from '@/app/actions/tasks';
+import {HoldToDelete} from '@/components/hold-to-delete';
 import {PriorityPicker} from '@/components/priority-picker';
 import {ReminderForm} from '@/components/reminder-form';
 import {Button} from '@/components/ui/button';
 import {TASK_STATUS, type TaskStatus} from '@/lib/constants';
 import {
   PRIORITY_COLOR,
+  PRIORITY_LABELS,
   parsePriority,
   type TaskPriority,
 } from '@/lib/priority';
@@ -40,6 +42,8 @@ type TaskCardProps = {
   task: BoardTask;
   expanded: boolean;
   onToggle: () => void;
+  /** Set on a card that was just added or moved, so it drops in. */
+  landing?: boolean;
   /** When false, skip dnd-kit hooks (SSR / pre-mount). */
   dragEnabled?: boolean;
 };
@@ -48,6 +52,7 @@ export function TaskCard({
   task,
   expanded,
   onToggle,
+  landing = false,
   dragEnabled = true,
 }: TaskCardProps) {
   if (!dragEnabled) {
@@ -66,11 +71,21 @@ export function TaskCard({
   }
 
   return (
-    <SortableTaskCard task={task} expanded={expanded} onToggle={onToggle} />
+    <SortableTaskCard
+      task={task}
+      expanded={expanded}
+      onToggle={onToggle}
+      landing={landing}
+    />
   );
 }
 
-function SortableTaskCard({task, expanded, onToggle}: TaskCardProps) {
+function SortableTaskCard({
+  task,
+  expanded,
+  onToggle,
+  landing,
+}: TaskCardProps) {
   const {attributes, listeners, setNodeRef, transform, transition, isDragging} =
     useSortable({id: task.id, data: {status: task.status}});
 
@@ -87,6 +102,7 @@ function SortableTaskCard({task, expanded, onToggle}: TaskCardProps) {
       setNodeRef={setNodeRef}
       style={style}
       isDragging={isDragging}
+      landing={landing}
       dragHandle={
         <button
           type="button"
@@ -110,6 +126,7 @@ function TaskCardFrame({
   setNodeRef,
   style,
   isDragging = false,
+  landing = false,
 }: {
   task: BoardTask;
   expanded: boolean;
@@ -118,6 +135,7 @@ function TaskCardFrame({
   setNodeRef?: (node: HTMLElement | null) => void;
   style?: CSSProperties;
   isDragging?: boolean;
+  landing?: boolean;
 }) {
   const reminderAt = task.reminderAt ? new Date(task.reminderAt) : null;
   const overdue = isOverdueOpenReminder(reminderAt, task.status, new Date());
@@ -130,10 +148,11 @@ function TaskCardFrame({
   return (
     <article
       ref={setNodeRef}
-      style={{...style, borderLeftColor: PRIORITY_COLOR[priority]}}
+      style={style}
       className={cn(
-        'rounded-xl border border-[var(--line)] border-l-4 bg-[var(--surface)] p-3 shadow-sm',
-        isDragging && 'opacity-70 ring-2 ring-[var(--accent)]',
+        'rounded-xl bg-[var(--surface)] p-3 shadow-[0_0_0_1px_var(--line)]',
+        landing && 'land',
+        isDragging && 'opacity-60 ring-2 ring-[var(--accent)]',
       )}
     >
       <div className="flex items-start gap-2">
@@ -144,10 +163,10 @@ function TaskCardFrame({
           aria-pressed={done}
           onClick={() => toggleDoneAction(task.id)}
           className={cn(
-            'mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border',
+            'mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border-2 transition-colors',
             done
-              ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-              : 'border-[var(--line)] text-transparent hover:border-[var(--ink)]',
+              ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--surface)]'
+              : 'border-[var(--edge)] text-transparent hover:border-[var(--accent)]',
           )}
         >
           <Check className="h-3.5 w-3.5" />
@@ -158,13 +177,19 @@ function TaskCardFrame({
             onClick={onToggle}
             className="w-full text-left"
           >
-            <h3 className="flex items-center gap-2 font-medium text-[var(--ink)]">
-              <span
-                aria-hidden
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{background: PRIORITY_COLOR[priority]}}
-              />
+            <span
+              aria-hidden
+              className="mb-1.5 block h-1.5 w-7 rounded-full"
+              style={{background: PRIORITY_COLOR[priority]}}
+            />
+            <h3
+              className={cn(
+                'leading-snug font-semibold text-[var(--ink)]',
+                done && 'line-through opacity-75',
+              )}
+            >
               {task.title}
+              <span className="sr-only">, {PRIORITY_LABELS[priority]} priority</span>
             </h3>
             {task.notes ? (
               <p className="mt-1 line-clamp-2 text-sm text-[var(--muted)]">
@@ -176,7 +201,7 @@ function TaskCardFrame({
                 className={cn(
                   'mt-2 inline-flex items-center gap-1 text-xs',
                   overdue
-                    ? 'font-medium text-[var(--accent)]'
+                    ? 'font-semibold text-[var(--danger)]'
                     : 'text-[var(--muted)]',
                 )}
               >
@@ -220,6 +245,7 @@ function TaskCardFrame({
                 >
                   Not required
                 </Button>
+                <HoldToDelete taskId={task.id} title={task.title} />
               </div>
               {task.status === TASK_STATUS.TODO ||
               task.status === TASK_STATUS.IN_PROGRESS ? (
@@ -249,7 +275,7 @@ function StatusMoveButton({
 }) {
   if (current === status) {
     return (
-      <span className="inline-flex h-8 items-center rounded-md bg-[var(--ink)] px-3 text-xs font-medium text-[var(--surface)]">
+      <span className="inline-flex h-8 items-center rounded-md bg-[var(--mint)] px-3 text-xs font-semibold text-[var(--on-mint)]">
         {label}
       </span>
     );

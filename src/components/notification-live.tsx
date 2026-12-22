@@ -92,8 +92,8 @@ export function NotificationLiveProvider({
     <NotificationLiveContext.Provider value={value}>
       {children}
       {toast ? (
-        <div className="fixed right-4 bottom-4 z-50 max-w-sm rounded-xl border border-[var(--accent)]/40 bg-[var(--surface)] p-4 shadow-lg">
-          <p className="text-xs uppercase tracking-wide text-[var(--muted)]">
+        <div className="land fixed top-20 right-4 z-50 max-w-sm rounded-2xl bg-[var(--surface)] p-4 shadow-[0_18px_50px_#0005,0_0_0_1px_var(--line)]">
+          <p className="text-xs font-semibold text-[var(--accent)]">
             {toast.title}
           </p>
           <p className="mt-1 text-sm font-medium text-[var(--ink)]">

@@ -34,7 +34,7 @@ export default async function NotificationsPage() {
     >
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--ink)]">
+          <h1 className="text-4xl text-[var(--ink)] sm:text-5xl">
             Notifications
           </h1>
           <p className="mt-1 text-[var(--muted)]">
@@ -51,7 +51,7 @@ export default async function NotificationsPage() {
       </div>
 
       {notifications.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--line)] bg-[var(--surface)]/70 px-6 py-16 text-center">
+        <div className="rounded-2xl bg-[var(--pale)] px-6 py-16 text-center">
           <p className="text-[var(--ink)]">No notifications yet.</p>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Set a reminder on a Todo or In Progress card to get notified here.
@@ -64,19 +64,25 @@ export default async function NotificationsPage() {
             return (
               <li
                 key={item.id}
-                className={`rounded-xl border px-4 py-3 ${
+                className={`rounded-2xl p-5 ${
                   unreadItem
-                    ? 'border-[var(--accent)]/40 bg-[var(--surface)]'
-                    : 'border-[var(--line)] bg-[var(--surface)]/70'
+                    ? 'bg-[var(--surface)] shadow-[inset_0_0_0_2px_var(--accent)]'
+                    : 'bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--line)]'
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-xs uppercase tracking-wide text-[var(--muted)]">
-                      {item.type}
-                      {unreadItem ? ' · unread' : ' · read'}
+                    <p
+                      className={`text-xs font-semibold ${
+                        unreadItem
+                          ? 'text-[var(--accent)]'
+                          : 'text-[var(--muted)]'
+                      }`}
+                    >
+                      {item.type === 'REMINDER' ? 'Reminder' : item.type}
+                      {unreadItem ? ', unread' : ', read'}
                     </p>
-                    <p className="mt-1 font-medium text-[var(--ink)]">
+                    <p className="mt-1 font-semibold text-[var(--ink)]">
                       {item.body}
                     </p>
                     <p className="mt-1 text-xs text-[var(--muted)]">
@@ -88,7 +94,7 @@ export default async function NotificationsPage() {
                   {item.taskId ? (
                     <Link
                       href="/board"
-                      className="inline-flex h-8 items-center rounded-md border border-[var(--line)] px-3 text-xs hover:bg-[var(--surface-muted)]"
+                      className="inline-flex h-8 items-center rounded-md px-3 text-xs font-semibold shadow-[inset_0_0_0_1px_var(--line)] hover:bg-[var(--pale)]"
                     >
                       Open on board
                     </Link>

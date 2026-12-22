@@ -24,7 +24,7 @@ export default async function SettingsPage() {
       userLabel={session.user.name || session.user.email || 'You'}
     >
       <div className="mb-6">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--ink)]">
+        <h1 className="text-4xl text-[var(--ink)] sm:text-5xl">
           Settings
         </h1>
         <p className="mt-1 text-[var(--muted)]">
@@ -33,8 +33,8 @@ export default async function SettingsPage() {
       </div>
 
       <div className="space-y-4">
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
-          <h2 className="font-medium text-[var(--ink)]">Reminders</h2>
+        <section className="rounded-2xl bg-[var(--surface)] p-6 shadow-[0_0_0_1px_var(--line)]">
+          <h2 className="text-xl text-[var(--ink)]">Reminders</h2>
           <dl className="mt-3 space-y-2 text-sm">
             <div className="flex justify-between gap-4">
               <dt className="text-[var(--muted)]">Timezone</dt>
@@ -53,8 +53,8 @@ export default async function SettingsPage() {
           </p>
         </section>
 
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
-          <h2 className="font-medium text-[var(--ink)]">Account</h2>
+        <section className="rounded-2xl bg-[var(--surface)] p-6 shadow-[0_0_0_1px_var(--line)]">
+          <h2 className="text-xl text-[var(--ink)]">Account</h2>
           <dl className="mt-3 space-y-2 text-sm">
             <div className="flex justify-between gap-4">
               <dt className="text-[var(--muted)]">Signed in as</dt>

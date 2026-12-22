@@ -1,6 +1,7 @@
 import {auth} from '@/auth';
 import {AppShell} from '@/components/app-shell';
-import {COLUMN_LABELS} from '@/lib/constants';
+import {HoldToDelete} from '@/components/hold-to-delete';
+import {COLUMN_LABELS, TASK_STATUS} from '@/lib/constants';
 import {unreadNotificationCount} from '@/lib/notifications';
 import {listHistoryTasks} from '@/lib/tasks';
 import {formatReminderIst} from '@/lib/reminder-time';
@@ -24,7 +25,7 @@ export default async function HistoryPage() {
       userLabel={session.user.name || session.user.email || 'You'}
     >
       <div className="mb-6">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--ink)]">
+        <h1 className="text-4xl text-[var(--ink)] sm:text-5xl">
           History
         </h1>
         <p className="mt-1 text-[var(--muted)]">
@@ -33,7 +34,7 @@ export default async function HistoryPage() {
       </div>
 
       {tasks.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--line)] bg-[var(--surface)]/70 px-6 py-16 text-center">
+        <div className="rounded-2xl bg-[var(--pale)] px-6 py-16 text-center">
           <p className="text-[var(--ink)]">No archived tasks yet.</p>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Complete a card or mark it not required to see it here.
@@ -44,18 +45,24 @@ export default async function HistoryPage() {
           {tasks.map((task) => (
             <li
               key={task.id}
-              className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3"
+              className="rounded-2xl bg-[var(--surface)] p-5 shadow-[0_0_0_1px_var(--line)]"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="font-medium text-[var(--ink)]">{task.title}</p>
+                  <p className="font-semibold text-[var(--ink)]">{task.title}</p>
                   {task.notes ? (
                     <p className="mt-1 text-sm text-[var(--muted)]">
                       {task.notes}
                     </p>
                   ) : null}
                 </div>
-                <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-xs text-[var(--ink-soft)]">
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    task.status === TASK_STATUS.COMPLETED
+                      ? 'bg-[var(--mint)] text-[var(--on-mint)]'
+                      : 'bg-[var(--surface-muted)] text-[var(--ink)]'
+                  }`}
+                >
                   {COLUMN_LABELS[task.status as keyof typeof COLUMN_LABELS]}
                 </span>
               </div>
@@ -64,6 +71,9 @@ export default async function HistoryPage() {
                   {formatReminderIst(task.completedAt)}
                 </p>
               ) : null}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <HoldToDelete taskId={task.id} title={task.title} />
+              </div>
             </li>
           ))}
         </ul>

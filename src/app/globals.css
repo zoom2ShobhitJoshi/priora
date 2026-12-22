@@ -1,35 +1,198 @@
 @import "tailwindcss";
 
+@custom-variant dark ([data-mode=dark] &);
+
+/* Palette, radii and motion follow zoom2shobhitjoshi.github.io. */
 :root {
-  --ink: #0b3d4a;
-  --ink-soft: #1f5563;
-  --muted: #5d7380;
-  --surface: #fffaf3;
-  --surface-muted: #e7eef0;
-  --line: #c9d6d9;
-  --accent: #e86d4a;
-  --accent-soft: #d45a39;
-  --background: #eef3f2;
-  --foreground: var(--ink);
+  color-scheme: light;
+  --background: #effcf5;
+  --surface: #fff;
+  --surface-muted: #e6ece9;
+  --pale: #d8f9e8;
+  --ink: #06291f;
+  --ink-soft: #24463b;
+  --muted: #4b5f57;
+  --line: #dfe6e2;
+  --edge: #8aa398;
+  --accent: #006b48;
+  --mint: #1fe598;
+  --on-mint: #06291f;
+  --button: #06291f;
+  --on-button: #fff;
+  --danger: #c41c4f;
+  --on-danger: #fff;
+  --hero: #06291f;
+  --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --ease-glide: cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --background: #081c16;
+  --surface: #123a2e;
+  --surface-muted: #25503f;
+  --pale: #0f3327;
+  --ink: #ecfaf3;
+  --ink-soft: #cfe5da;
+  --muted: #a9c4b8;
+  --line: #2a5545;
+  --edge: #5f8f7d;
+  --accent: #1fe598;
+  --button: #1fe598;
+  --on-button: #06291f;
+  --danger: #ff9ab3;
+  --on-danger: #3d0617;
+  --hero: #03110d;
+}
+
+/* Dark green panels keep light text in both modes. */
+.on-hero {
+  color-scheme: dark;
+  --ink: #fff;
+  --ink-soft: #d5eee3;
+  --muted: #c5dcd2;
+  --line: #3f7a66;
+  --surface-muted: #0f4a38;
+  --pale: #0f4a38;
+  --accent: #1fe598;
+  --button: #1fe598;
+  --on-button: #06291f;
+  background: var(--hero);
+  color: var(--ink);
 }
 
 @theme inline {
   --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-body);
-  --font-display: var(--font-display);
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --radius-3xl: 28px;
 }
 
-body {
-  background:
-    radial-gradient(ellipse at top left, rgba(232, 109, 74, 0.12), transparent 40%),
-    radial-gradient(ellipse at bottom right, rgba(11, 61, 74, 0.1), transparent 45%),
-    linear-gradient(165deg, #f4f1ea 0%, #e4ecec 48%, #d5e0e3 100%);
-  color: var(--foreground);
-  font-family: var(--font-body), ui-sans-serif, sans-serif;
-  min-height: 100vh;
+@layer base {
+  html {
+    background: var(--background);
+  }
+
+  body {
+    min-height: 100vh;
+    background: var(--background);
+    color: var(--ink);
+  }
+
+  h1,
+  h2 {
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 ::selection {
-  background: rgba(232, 109, 74, 0.25);
+  background: var(--mint);
+  color: var(--on-mint);
+}
+
+/* A new or moved card drops into its column. */
+.land {
+  animation: land 0.45s var(--ease-pop) backwards;
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.8);
+  }
+}
+
+/* A panel grows out of the button that opened it. */
+.grow-from-button {
+  transform-origin: calc(100% - 28px) calc(100% + 24px);
+  animation: grow 0.32s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+}
+
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+.wave i {
+  width: 4px;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--mint);
+  transform: scaleY(0.15);
+}
+
+.wave[data-on="true"] i {
+  animation: talk 0.5s ease-in-out infinite alternate;
+}
+
+.wave[data-on="true"] i:nth-child(2n) {
+  animation-duration: 0.36s;
+}
+
+.wave[data-on="true"] i:nth-child(3n) {
+  animation-duration: 0.62s;
+}
+
+@keyframes talk {
+  to {
+    transform: scaleY(0.95);
+  }
+}
+
+.slide-bar {
+  animation: slide 0.9s linear infinite;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+.dot-run {
+  animation: run 1.6s linear infinite;
+}
+
+@keyframes run {
+  from {
+    stroke-dashoffset: 34;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The hold fill stays: it shows how long to keep pressing. */
+@media (prefers-reduced-motion: reduce) {
+  *:not([data-hold-fill]),
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

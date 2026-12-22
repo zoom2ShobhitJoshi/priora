@@ -1,17 +1,14 @@
-import type {Metadata} from 'next';
-import {Figtree, Syne} from 'next/font/google';
+import type {Metadata, Viewport} from 'next';
+import {Hanken_Grotesk} from 'next/font/google';
+import {THEME_SCRIPT} from '@/lib/theme';
 import './globals.css';
 
-const display = Syne({
-  variable: '--font-display',
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
-});
-
-const body = Figtree({
+const body = Hanken_Grotesk({
   variable: '--font-body',
   subsets: ['latin'],
 });
+
+export const viewport: Viewport = {themeColor: '#06291f'};
 
 export const metadata: Metadata = {
   title: 'Priora — Priority Board',
@@ -23,9 +20,13 @@ export default function RootLayout({children}: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={`${display.variable} ${body.variable} h-full antialiased`}
+      className={`${body.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col font-[family-name:var(--font-body)]">
+      <head>
+        <script dangerouslySetInnerHTML={{__html: THEME_SCRIPT}} />
+      </head>
+      <body className="min-h-full flex flex-col font-sans">
         {children}
       </body>
     </html>

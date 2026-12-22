@@ -23,7 +23,7 @@ export default async function BoardPage() {
       userLabel={session.user.name || session.user.email || 'You'}
     >
       <div className="mb-6">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--ink)]">
+        <h1 className="text-4xl text-[var(--ink)] sm:text-5xl">
           Board
         </h1>
         <p className="mt-1 text-[var(--muted)]">
