@@ -12,6 +12,7 @@ A personal priority board. Type or say a task, rank it, and see what is due next
 - **Quick add:** type or speak a line such as "Call the bank on Saturday" to add a task, move a card or set a reminder.
 - **Upcoming:** every open task with a reminder, grouped into Overdue, Today, Tomorrow, This week and Later.
 - **Edit a task:** open a card to rename it, change its priority or reminder, or delete it by holding the button.
+- **Fix a title by voice:** say only the change, such as "change Monday to Friday" or "add the letter a to prior", and check it before saving.
 - **Notifications:** reminders arrive in an in-app inbox, with a chime while Priora is open.
 - **History:** completed tasks and tasks marked not required.
 - **Ask Priora:** find a task, or get a summary of the board or of completed work.
@@ -31,7 +32,7 @@ All tasks shown are samples.
 | --- | --- |
 | ![Board in dark mode](docs/screenshots/board-dark.jpg) | ![History page](docs/screenshots/history.jpg) |
 
-<img src="docs/screenshots/phone.jpg" alt="Upcoming page on a phone" width="280">
+<img src="docs/screenshots/phone.jpg" alt="Upcoming page on a phone" width="280"> <img src="docs/screenshots/edit-by-voice.jpg" alt="A title fixed by voice, with an Undo button, on a phone" width="280">
 
 ## Stack
 
