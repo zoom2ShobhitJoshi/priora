@@ -57,6 +57,7 @@ import {
 import type {SpokenChangeDraft} from '@/lib/agent/spoken-change';
 import {combineIstDateAndTime, formatReminderIst} from '@/lib/reminder-time';
 import {PRIORITY_LABELS} from '@/lib/priority';
+import {dropIndex} from '@/lib/task-order';
 import {
   BOARD_COLUMNS,
   COLUMN_LABELS,
@@ -162,6 +163,7 @@ export function KanbanBoard({tasks}: KanbanBoardProps) {
     if (!activeTaskLocal) return;
 
     const overId = String(over.id);
+    if (overId === taskId) return;
     let nextStatus = activeTaskLocal.status as TaskStatus;
     let nextRank = 0;
 
@@ -173,9 +175,10 @@ export function KanbanBoard({tasks}: KanbanBoardProps) {
       const overTask = tasks.find((t) => t.id === overId);
       if (!overTask) return;
       nextStatus = overTask.status as TaskStatus;
-      const columnTasks = byStatus[nextStatus].filter((t) => t.id !== taskId);
-      const overIndex = columnTasks.findIndex((t) => t.id === overId);
-      nextRank = overIndex < 0 ? columnTasks.length : overIndex;
+      nextRank = dropIndex(
+        byStatus[nextStatus].map((t) => t.id),
+        overId,
+      );
     }
 
     startTransition(() => {

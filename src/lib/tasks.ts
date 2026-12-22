@@ -10,6 +10,7 @@ import {
   combineIstDateAndTime,
   optionalReminderAt,
 } from '@/lib/reminder-time';
+import {placeInColumn} from '@/lib/task-order';
 
 export async function listBoardTasks(userId: string) {
   return prisma.task.findMany({
@@ -17,7 +18,7 @@ export async function listBoardTasks(userId: string) {
       userId,
       status: {in: [...BOARD_COLUMNS]},
     },
-    orderBy: [{status: 'asc'}, {rank: 'asc'}],
+    orderBy: [{status: 'asc'}, {rank: 'asc'}, {createdAt: 'asc'}, {id: 'asc'}],
   });
 }
 
@@ -74,42 +75,70 @@ export async function moveTaskToEnd(
   taskId: string,
   status: TaskStatus,
 ) {
-  const maxRank = await prisma.task.aggregate({
-    where: {userId, status},
-    _max: {rank: true},
-  });
-  return moveTask(userId, taskId, status, (maxRank._max.rank ?? -1) + 1);
+  return moveTask(userId, taskId, status, Number.MAX_SAFE_INTEGER);
 }
 
+/** Puts a card at an index in a column and renumbers that column to match. */
 export async function moveTask(
   userId: string,
   taskId: string,
   status: TaskStatus,
-  rank: number,
+  index: number,
 ) {
-  const task = await prisma.task.findFirst({where: {id: taskId, userId}});
-  if (!task) {
-    throw new Error('Task not found');
-  }
+  return prisma.$transaction(async (tx) => {
+    // One move at a time per user, so two moves can't number from the same list.
+    await tx.$queryRaw`
+      SELECT "id" FROM "User" WHERE "id" = ${userId} FOR NO KEY UPDATE
+    `;
 
-  const completedAt =
-    status === TASK_STATUS.COMPLETED || status === TASK_STATUS.NOT_REQUIRED
-      ? new Date()
-      : null;
+    const task = await tx.task.findFirst({where: {id: taskId, userId}});
+    if (!task) {
+      throw new Error('Task not found');
+    }
 
-  const clearReminder =
-    status === TASK_STATUS.COMPLETED || status === TASK_STATUS.NOT_REQUIRED;
+    const column = await tx.task.findMany({
+      where: {userId, status},
+      select: {id: true},
+      orderBy: [{rank: 'asc'}, {createdAt: 'asc'}, {id: 'asc'}],
+    });
+    const orderedIds = placeInColumn(
+      column.map((row) => row.id),
+      taskId,
+      index,
+    );
 
-  return prisma.task.update({
-    where: {id: taskId},
-    data: {
-      status,
-      rank,
-      completedAt,
-      ...(clearReminder
-        ? {reminderAt: null, reminderFiredAt: null}
-        : {}),
-    },
+    const archived =
+      status === TASK_STATUS.COMPLETED || status === TASK_STATUS.NOT_REQUIRED;
+    // Reordering inside a column keeps the original completion time.
+    const completedAt = !archived
+      ? null
+      : task.status === status && task.completedAt
+        ? task.completedAt
+        : new Date();
+
+    const moved = await tx.task.update({
+      where: {id: taskId},
+      data: {
+        status,
+        rank: orderedIds.indexOf(taskId),
+        completedAt,
+        ...(archived ? {reminderAt: null, reminderFiredAt: null} : {}),
+      },
+    });
+
+    // Raw SQL leaves updatedAt alone: the board's period filter reads it, and
+    // the other cards only shifted.
+    await tx.$executeRaw`
+      UPDATE "Task" AS t
+      SET "rank" = o.ord::int - 1
+      FROM unnest(${orderedIds}::text[]) WITH ORDINALITY AS o(id, ord)
+      WHERE t."id" = o.id
+        AND t."userId" = ${userId}
+        AND t."status" = ${status}
+        AND t."rank" <> o.ord::int - 1
+    `;
+
+    return moved;
   });
 }
 
