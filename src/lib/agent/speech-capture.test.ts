@@ -1,11 +1,11 @@
 import {describe, expect, it} from 'vitest';
 import {
   SPEECH_FAILURE_REASONS,
+  SPEECH_TIMES,
   speechDevice,
   speechFailureMessage,
   speechFailureReason,
   speechListensContinuously,
-  speechRetryLimit,
 } from '@/lib/agent/speech-capture';
 
 const desktop = {iphone: false, android: false, homeScreen: false};
@@ -90,7 +90,9 @@ describe('listening', () => {
     expect(speechListensContinuously(false)).toBe(true);
   });
 
-  it('gives up on silence sooner', () => {
-    expect(speechRetryLimit('no-speech')).toBeLessThan(speechRetryLimit('x'));
+  it('waits 10 seconds for speech, 3 after it, and 60 at most', () => {
+    expect(SPEECH_TIMES.silenceMs).toBe(10_000);
+    expect(SPEECH_TIMES.pauseMs).toBe(3_000);
+    expect(SPEECH_TIMES.longestMs).toBe(60_000);
   });
 });

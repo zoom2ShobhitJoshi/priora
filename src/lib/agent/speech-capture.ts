@@ -1,3 +1,17 @@
+export const SPEECH_TIMES = {
+  /** Long enough to answer a permission prompt. */
+  startMs: 15_000,
+  /** Nothing said at all since the microphone opened. */
+  silenceMs: 10_000,
+  /** The pause that ends a sentence. */
+  pauseMs: 3_000,
+  /** Background noise can sound like speech, so listening always ends. */
+  longestMs: 60_000,
+};
+
+/** How often a session that ends for no clear reason is started again. */
+export const SPEECH_RETRY_LIMIT = 5;
+
 export const SPEECH_FAILURE_REASONS = [
   'unsupported',
   'blocked',
@@ -6,6 +20,7 @@ export const SPEECH_FAILURE_REASONS = [
   'network',
   'nothing-heard',
   'did-not-start',
+  'too-long',
   'stopped',
   'other',
 ] as const;
@@ -97,15 +112,12 @@ export function speechFailureMessage(
         return 'The microphone did not start. Open Priora in Safari and try there.';
       }
       return 'The microphone did not start. If you are asked to allow it, choose Allow, then tap the microphone again.';
+    case 'too-long':
+      return 'Voice stops after 60 seconds. Tap the microphone to say it again, or finish by typing.';
     case 'stopped':
     case 'other':
       return 'Voice stopped working. Tap the microphone to try again, or type instead.';
   }
-}
-
-/** Silence is given up on sooner than a session that ends for no reason. */
-export function speechRetryLimit(code: string | undefined): number {
-  return code === 'no-speech' ? 2 : 5;
 }
 
 /** Phones listen to one phrase at a time, and the hook starts the next one. */
