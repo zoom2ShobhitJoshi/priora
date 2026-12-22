@@ -5,9 +5,11 @@ import {useEffect, useRef, useState} from 'react';
 import {renameTaskAction} from '@/app/actions/tasks';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
+import {useAutoClear} from '@/components/use-auto-clear';
 import {useSpeechInput} from '@/components/use-speech-input';
 import {polishTitle} from '@/lib/agent/dictate';
 import {editTitleBySpeech} from '@/lib/agent/title-edit';
+import {messageMs} from '@/lib/message-time';
 import {cn} from '@/lib/utils';
 
 type RenameFormProps = {
@@ -16,7 +18,13 @@ type RenameFormProps = {
   onClose: () => void;
 };
 
-type Notice = {text: string; action?: string; title?: string};
+type Notice = {
+  text: string;
+  action?: string;
+  title?: string;
+  /** Waits for an answer instead of clearing by itself. */
+  stays?: boolean;
+};
 
 export function RenameForm({taskId, title, onClose}: RenameFormProps) {
   const [value, setValue] = useState(title);
@@ -24,6 +32,12 @@ export function RenameForm({taskId, title, onClose}: RenameFormProps) {
   const [failed, setFailed] = useState(false);
   const [heard, setHeard] = useState('');
   const [notice, setNotice] = useState<Notice | null>(null);
+  const noticeHold = useAutoClear(
+    notice,
+    notice && !notice.stays ? messageMs(notice.text) : null,
+    () => setNotice(null),
+  );
+  useAutoClear(failed || null, 3_000, () => setFailed(false));
   const input = useRef<HTMLInputElement>(null);
   /** The title after the last spoken fix, for "submit" in the same breath. */
   const spokenTitle = useRef<string | null>(null);
@@ -59,6 +73,7 @@ export function RenameForm({taskId, title, onClose}: RenameFormProps) {
         text: `Could not find "${edit.target}" in the title.`,
         action: 'Use what I said as the title',
         title: polishTitle(text),
+        stays: true,
       });
       return;
     }
@@ -155,7 +170,10 @@ export function RenameForm({taskId, title, onClose}: RenameFormProps) {
         </p>
       ) : null}
       {notice ? (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink)]">
+        <div
+          {...noticeHold}
+          className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink)]"
+        >
           <p role="status">{notice.text}</p>
           {notice.action ? (
             <Button

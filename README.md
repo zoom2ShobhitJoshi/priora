@@ -130,4 +130,6 @@ Vercel Cron sends requests to `/api/cron/reminders`. If `CRON_SECRET` is set, au
 
 ### When voice does not work
 
+The microphone closes by itself after 10 seconds if nothing is said, 3 seconds after someone stops talking, or 60 seconds at most. At the 60-second limit nothing is added; on the board and in the assistant, the text stays in the box.
+
 Each microphone failure is saved in the `SpeechFailure` table with its reason, the screen, the browser and whether Priora was opened from a Home Screen icon. What was said is never saved. Entries are removed after 90 days, the next time that person's microphone fails.

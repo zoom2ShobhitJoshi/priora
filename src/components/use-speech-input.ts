@@ -6,19 +6,19 @@ import {
   type SpeechCommand,
 } from '@/lib/agent/dictate';
 import {recordSpeechFailureAction} from '@/app/actions/speech-failure';
+import {useAutoClear} from '@/components/use-auto-clear';
 import {
+  SPEECH_RETRY_LIMIT,
+  SPEECH_TIMES,
   speechDevice,
   speechFailureMessage,
   speechFailureReason,
   speechListensContinuously,
-  speechRetryLimit,
   type SpeechDevice,
   type SpeechFailureReason,
   type SpeechScreen,
 } from '@/lib/agent/speech-capture';
-
-/** Long enough to answer a permission prompt. */
-const START_TIMEOUT_MS = 15_000;
+import {messageMs} from '@/lib/message-time';
 
 type SpeechHandlers = {
   screen: SpeechScreen;
@@ -49,6 +49,7 @@ type SpeechCtor = new () => SpeechRec;
 export function useSpeechInput(handlers: SpeechHandlers) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useAutoClear(error, error ? messageMs(error) : null, () => setError(null));
   const recognitionRef = useRef<SpeechRec | null>(null);
   const heardRef = useRef('');
   const committedRef = useRef('');
@@ -58,6 +59,8 @@ export function useSpeechInput(handlers: SpeechHandlers) {
   const commandRef = useRef<SpeechCommand | null>(null);
   const retriesRef = useRef(0);
   const startTimerRef = useRef<number | null>(null);
+  const silenceTimerRef = useRef<number | null>(null);
+  const longestTimerRef = useRef<number | null>(null);
   /** The last thing the browser reported, for when the retries run out. */
   const lastCodeRef = useRef<string | undefined>(undefined);
   const micProblemRef = useRef<string | null>(null);
@@ -69,11 +72,13 @@ export function useSpeechInput(handlers: SpeechHandlers) {
     return () => {
       keepAliveRef.current = false;
       emitOnEndRef.current = false;
-      if (quietTimerRef.current) {
-        window.clearTimeout(quietTimerRef.current);
-      }
-      if (startTimerRef.current) {
-        window.clearTimeout(startTimerRef.current);
+      for (const timer of [
+        quietTimerRef,
+        startTimerRef,
+        silenceTimerRef,
+        longestTimerRef,
+      ]) {
+        clearTimer(timer);
       }
       recognitionRef.current?.stop();
     };
@@ -96,17 +101,28 @@ export function useSpeechInput(handlers: SpeechHandlers) {
     }
   }
 
-  function clearQuietTimer() {
-    if (quietTimerRef.current) {
-      window.clearTimeout(quietTimerRef.current);
-      quietTimerRef.current = null;
-    }
+  function clearTimers() {
+    clearTimer(quietTimerRef);
+    clearTimer(startTimerRef);
+    clearTimer(silenceTimerRef);
+    clearTimer(longestTimerRef);
   }
 
-  function clearStartTimer() {
-    if (startTimerRef.current) {
-      window.clearTimeout(startTimerRef.current);
-      startTimerRef.current = null;
+  /** Counts from the first time the microphone opens, not from each restart. */
+  function microphoneOpened() {
+    clearTimer(startTimerRef);
+    if (!keepAliveRef.current || longestTimerRef.current) {
+      return;
+    }
+    longestTimerRef.current = window.setTimeout(
+      () => fail('too-long'),
+      SPEECH_TIMES.longestMs,
+    );
+    if (!heardRef.current.trim()) {
+      silenceTimerRef.current = window.setTimeout(
+        () => fail('nothing-heard'),
+        SPEECH_TIMES.silenceMs,
+      );
     }
   }
 
@@ -123,29 +139,30 @@ export function useSpeechInput(handlers: SpeechHandlers) {
   }
 
   function fail(reason: SpeechFailureReason) {
-    clearQuietTimer();
-    clearStartTimer();
+    clearTimers();
     keepAliveRef.current = false;
     emitOnEndRef.current = false;
+    const recognition = recognitionRef.current;
     recognitionRef.current = null;
+    recognition?.stop();
     setListening(false);
     setError(speechFailureMessage(reason, currentDevice()));
     record(reason);
   }
 
   function armQuietFinish() {
-    clearQuietTimer();
+    clearTimer(silenceTimerRef);
+    clearTimer(quietTimerRef);
     quietTimerRef.current = window.setTimeout(() => {
       quietTimerRef.current = null;
       if (keepAliveRef.current && heardRef.current.trim()) {
         stop();
       }
-    }, 2000);
+    }, SPEECH_TIMES.pauseMs);
   }
 
   function stop(options?: {discard?: boolean}) {
-    clearQuietTimer();
-    clearStartTimer();
+    clearTimers();
     keepAliveRef.current = false;
     if (options?.discard) {
       emitOnEndRef.current = false;
@@ -167,9 +184,13 @@ export function useSpeechInput(handlers: SpeechHandlers) {
     recognition.lang = langRef.current;
     recognition.interimResults = true;
     recognition.continuous = speechListensContinuously(coarsePointer());
-    recognition.onstart = clearStartTimer;
+    recognition.onstart = microphoneOpened;
     recognition.onresult = (event) => {
-      clearStartTimer();
+      // Words that arrive after a take was given up on are not used.
+      if (recognitionRef.current !== recognition) {
+        return;
+      }
+      microphoneOpened();
       lastCodeRef.current = undefined;
       retriesRef.current = 0;
       let sessionText = '';
@@ -185,7 +206,7 @@ export function useSpeechInput(handlers: SpeechHandlers) {
       heardRef.current = spoken.command ? spoken.body : combined;
       handlersRef.current.onPartial?.(heardRef.current);
       if (spoken.command && lastFinal) {
-        clearQuietTimer();
+        clearTimers();
         commandRef.current = spoken.command;
         heardRef.current = spoken.body;
         keepAliveRef.current = false;
@@ -235,11 +256,14 @@ export function useSpeechInput(handlers: SpeechHandlers) {
     if (!keepAliveRef.current) {
       return;
     }
-    if (retriesRef.current >= speechRetryLimit(lastCodeRef.current)) {
-      fail(lastCodeRef.current === 'no-speech' ? 'nothing-heard' : 'stopped');
-      return;
+    // Silence is ended by its own timer, however often the browser gives up.
+    if (lastCodeRef.current !== 'no-speech') {
+      if (retriesRef.current >= SPEECH_RETRY_LIMIT) {
+        fail('stopped');
+        return;
+      }
+      retriesRef.current += 1;
     }
-    retriesRef.current += 1;
     window.setTimeout(() => {
       if (keepAliveRef.current && !recognitionRef.current) {
         startSession();
@@ -259,8 +283,7 @@ export function useSpeechInput(handlers: SpeechHandlers) {
     retriesRef.current = 0;
     lastCodeRef.current = undefined;
     micProblemRef.current = null;
-    clearQuietTimer();
-    clearStartTimer();
+    clearTimers();
     if (!speechCtor()) {
       fail('unsupported');
       return;
@@ -268,11 +291,10 @@ export function useSpeechInput(handlers: SpeechHandlers) {
     handlersRef.current.onPartial?.('');
     setError(null);
     setListening(true);
-    startTimerRef.current = window.setTimeout(() => {
-      const recognition = recognitionRef.current;
-      fail('did-not-start');
-      recognition?.stop();
-    }, START_TIMEOUT_MS);
+    startTimerRef.current = window.setTimeout(
+      () => fail('did-not-start'),
+      SPEECH_TIMES.startMs,
+    );
     if (coarsePointer() && !currentDevice().iphone) {
       const mic = await primeMicrophone();
       if (!keepAliveRef.current || recognitionRef.current) {
@@ -299,6 +321,13 @@ export function useSpeechInput(handlers: SpeechHandlers) {
   }
 
   return {listening, error, toggle, stop};
+}
+
+function clearTimer(timer: {current: number | null}) {
+  if (timer.current) {
+    window.clearTimeout(timer.current);
+    timer.current = null;
+  }
 }
 
 function coarsePointer(): boolean {
