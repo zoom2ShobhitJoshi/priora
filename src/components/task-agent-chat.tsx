@@ -127,12 +127,12 @@ export function TaskAgentChat() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-1 flex shrink-0 gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
         {SUGGESTIONS.map((suggestion) => (
           <button
             key={suggestion}
             type="button"
-            className="rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-left text-xs text-[var(--ink-soft)] transition-colors hover:bg-[var(--surface-muted)]"
+            className="min-h-8 shrink-0 rounded-full bg-[var(--pale)] px-3 text-left text-xs font-semibold whitespace-nowrap text-[var(--ink)]"
             onClick={() => {
               if (suggestion.endsWith(' ')) {
                 setDraft(suggestion);
@@ -146,14 +146,14 @@ export function TaskAgentChat() {
         ))}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)]/90 p-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-2">
         {messages.map((message) => (
           <div
             key={message.id}
-            className={`max-w-[95%] rounded-xl px-3 py-2 text-sm whitespace-pre-wrap ${
+            className={`max-w-[92%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap ${
               message.role === 'user'
-                ? 'ml-auto bg-[var(--ink)] text-[var(--surface)]'
-                : 'bg-[var(--surface-muted)] text-[var(--ink)]'
+                ? 'ml-auto rounded-br-[5px] bg-[#06291f] text-white dark:bg-[#1f5a47]'
+                : 'mr-auto rounded-bl-[5px] bg-[var(--pale)] text-[var(--ink)]'
             }`}
           >
             {message.text}
@@ -242,7 +242,7 @@ export function TaskAgentChat() {
         </p>
       ) : null}
       {speech.error ? (
-        <p className="text-xs text-[var(--accent)]">{speech.error}</p>
+        <p className="text-xs text-[var(--danger)]">{speech.error}</p>
       ) : null}
     </div>
   );

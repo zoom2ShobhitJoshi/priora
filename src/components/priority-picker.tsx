@@ -29,7 +29,7 @@ export function PriorityPicker({
           const swatch = (
             <span
               aria-hidden
-              className="h-2.5 w-2.5 rounded-full ring-1 ring-[var(--surface)]"
+              className="h-1.5 w-4 rounded-full"
               style={{background: PRIORITY_COLOR[option]}}
             />
           );
@@ -54,7 +54,7 @@ export function PriorityPicker({
                   onChange={() => onSelect?.(option)}
                   className="peer sr-only"
                 />
-                <span className="inline-flex h-8 items-center rounded-md border border-[var(--line)] px-3 text-xs text-[var(--ink)] peer-checked:border-[var(--ink)] peer-checked:bg-[var(--ink)] peer-checked:text-[var(--surface)]">
+                <span className="inline-flex h-8 items-center rounded-md border border-[var(--line)] px-3 text-xs text-[var(--ink)] peer-checked:border-[var(--button)] peer-checked:bg-[var(--button)] peer-checked:text-[var(--on-button)]">
                   {label}
                 </span>
               </label>
@@ -67,9 +67,9 @@ export function PriorityPicker({
               type="button"
               aria-pressed={selected}
               onClick={() => onSelect?.(option)}
-              className={`inline-flex h-8 items-center rounded-md border px-3 text-xs ${
+              className={`inline-flex h-8 items-center rounded-md border px-3 text-xs font-semibold ${
                 selected
-                  ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--surface)]'
+                  ? 'border-[var(--button)] bg-[var(--button)] text-[var(--on-button)]'
                   : 'border-[var(--line)] text-[var(--ink)]'
               }`}
             >

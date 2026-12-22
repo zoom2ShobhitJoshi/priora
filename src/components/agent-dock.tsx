@@ -8,15 +8,15 @@ function PrioraMark() {
   return (
     <span
       aria-hidden
-      className="flex h-11 w-11 shrink-0 items-center justify-center gap-1 rounded-xl bg-[var(--surface)] text-[var(--ink)]"
+      className="flex h-11 w-11 shrink-0 items-center justify-center gap-1 rounded-xl bg-[var(--mint)] text-[var(--on-mint)]"
     >
-      <span className="font-[family-name:var(--font-display)] text-xl leading-none font-semibold">
+      <span className="text-xl leading-none font-semibold">
         P
       </span>
       <span className="flex flex-col items-end gap-0.5">
-        <span className="h-1 w-3 rounded-full bg-[var(--accent)]" />
-        <span className="h-1 w-2.5 rounded-full bg-[var(--ink)]" />
-        <span className="h-1 w-1.5 rounded-full bg-[var(--muted)]" />
+        <span className="h-1 w-3 rounded-full bg-[#e0245e]" />
+        <span className="h-1 w-2.5 rounded-full bg-[var(--on-mint)]" />
+        <span className="h-1 w-1.5 rounded-full bg-[var(--on-mint)]/60" />
       </span>
     </span>
   );
@@ -51,28 +51,28 @@ export function AgentDock() {
   return (
     <div
       ref={rootRef}
-      className="fixed bottom-4 right-4 z-40 flex flex-col items-end"
+      className="fixed right-4 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 md:bottom-4 flex flex-col items-end"
     >
       {open ? (
         <section
           aria-label="Agent"
-          className="mb-3 flex h-[min(32rem,calc(100vh-6rem))] w-[min(24rem,calc(100vw-2rem))] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-xl"
+          className="grow-from-button mb-3 flex h-[min(34rem,calc(100vh-14rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl bg-[var(--surface)] shadow-[0_18px_50px_#0005,0_0_0_1px_var(--line)]"
         >
-          <header className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2">
+          <header className="flex items-center justify-between px-4 pt-4 pb-1">
             <div className="flex items-center gap-2">
               <PrioraMark />
               <div>
-                <h2 className="font-[family-name:var(--font-display)] text-lg leading-none text-[var(--ink)]">
+                <h2 className="text-lg leading-none text-[var(--ink)]">
                   Ask Priora
                 </h2>
-                <p className="mt-1 text-[11px] leading-none text-[var(--muted)]">
+                <p className="mt-1 text-xs leading-none text-[var(--muted)]">
                   Talk a task onto the board
                 </p>
               </div>
             </div>
             <button
               type="button"
-              className="rounded-md px-2 py-1 text-xs text-[var(--muted)] hover:bg-[var(--surface-muted)]"
+              className="min-h-9 rounded-md px-3 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--pale)]"
               onClick={() => setOpen(false)}
             >
               Close
@@ -87,7 +87,7 @@ export function AgentDock() {
         type="button"
         aria-expanded={open}
         aria-label={open ? 'Close agent' : 'Ask Priora'}
-        className={`flex items-center bg-[var(--ink)] text-[var(--surface)] shadow-[0_12px_28px_rgba(11,61,74,0.28)] ring-1 ring-white/15 transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] ${
+        className={`flex items-center bg-[#06291f] text-white shadow-[0_10px_34px_#0005,0_0_0_1px_#2f6350] transition-transform duration-200 active:scale-95 ${
           open
             ? 'h-14 w-14 justify-center rounded-2xl'
             : 'gap-2.5 rounded-2xl p-1.5 sm:pr-4'
@@ -100,10 +100,10 @@ export function AgentDock() {
           <>
             <PrioraMark />
             <span className="hidden text-left sm:block">
-              <span className="block font-[family-name:var(--font-display)] text-sm leading-none tracking-tight">
+              <span className="block text-sm leading-none font-bold">
                 Ask
               </span>
-              <span className="mt-1 block text-[10px] leading-none tracking-wide text-[var(--surface)]/70">
+              <span className="mt-1 block text-xs leading-none text-[#c5dcd2]">
                 your board
               </span>
             </span>

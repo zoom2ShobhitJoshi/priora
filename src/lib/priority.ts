@@ -20,11 +20,11 @@ export const PRIORITY_LABELS: Record<TaskPriority, string> = {
   LOW: 'Low',
 };
 
-/** Dot and left-edge colors for the three priorities. */
+/** Marker colors for the three priorities, same in light and dark. */
 export const PRIORITY_COLOR: Record<TaskPriority, string> = {
-  HIGH: 'var(--accent)',
-  MEDIUM: 'var(--ink)',
-  LOW: 'var(--muted)',
+  HIGH: '#e0245e',
+  MEDIUM: '#ffb03a',
+  LOW: '#4aa3d8',
 };
 
 export function parsePriority(raw: string | null | undefined): TaskPriority {

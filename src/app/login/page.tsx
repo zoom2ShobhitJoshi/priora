@@ -9,29 +9,30 @@ export default async function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(232,109,74,0.18),_transparent_55%),linear-gradient(160deg,#f3efe6_0%,#d9e5e3_45%,#c5d5d8_100%)]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.35] [background-image:radial-gradient(rgba(11,61,74,0.12)_1px,transparent_1px)] [background-size:18px_18px]"
-      />
-
-      <main className="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-6 py-16">
-        <p className="font-[family-name:var(--font-display)] text-5xl leading-none tracking-tight text-[var(--ink)] sm:text-6xl">
-          Priora
-        </p>
-        <h1 className="mt-5 text-2xl font-medium text-[var(--ink)] sm:text-3xl">
-          Rank what matters. Move it across the board.
+    <div className="on-hero flex min-h-screen flex-col">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-5 py-16">
+        <p className="text-xl font-bold">Priora</p>
+        <h1 className="mt-6 max-w-[11ch] text-[clamp(44px,8.2vw,104px)] leading-[.96] tracking-[-.055em]">
+          Rank what matters. Move it.
         </h1>
-        <p className="mt-3 max-w-md text-[var(--ink-soft)]">
-          A personal priority board with Todo, In Progress, and Completed —
-          plus IST reminders that land in your Notifications inbox.
+        <p className="mt-9 max-w-[42ch] text-xl text-[var(--ink-soft)]">
+          Say a task or type it, then drag it across the board. Reminders land
+          in your Notifications inbox, on Indian time.
         </p>
-
-        <div className="mt-10 space-y-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)]/90 p-6 shadow-sm backdrop-blur">
+        <svg aria-hidden className="mt-12 h-2 w-full" focusable="false">
+          <line
+            x1="4"
+            y1="4"
+            x2="100%"
+            y2="4"
+            stroke="var(--mint)"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeDasharray="1 16"
+            className="dot-run"
+          />
+        </svg>
+        <div className="mt-12 w-full max-w-sm space-y-3">
           {authFlags.googleConfigured ? (
             <form
               action={async () => {
@@ -39,7 +40,12 @@ export default async function LoginPage() {
                 await signIn('google', {redirectTo: '/board'});
               }}
             >
-              <Button type="submit" className="w-full" size="lg">
+              <Button
+                type="submit"
+                variant="accent"
+                className="h-14 w-full rounded-2xl text-base"
+                size="lg"
+              >
                 Continue with Google
               </Button>
             </form>
