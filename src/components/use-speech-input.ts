@@ -6,6 +6,7 @@ import {
   type SpeechCommand,
 } from '@/lib/agent/dictate';
 import {recordSpeechFailureAction} from '@/app/actions/speech-failure';
+import {useAutoClear} from '@/components/use-auto-clear';
 import {
   SPEECH_RETRY_LIMIT,
   SPEECH_TIMES,
@@ -17,6 +18,7 @@ import {
   type SpeechFailureReason,
   type SpeechScreen,
 } from '@/lib/agent/speech-capture';
+import {messageMs} from '@/lib/message-time';
 
 type SpeechHandlers = {
   screen: SpeechScreen;
@@ -47,6 +49,7 @@ type SpeechCtor = new () => SpeechRec;
 export function useSpeechInput(handlers: SpeechHandlers) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useAutoClear(error, error ? messageMs(error) : null, () => setError(null));
   const recognitionRef = useRef<SpeechRec | null>(null);
   const heardRef = useRef('');
   const committedRef = useRef('');

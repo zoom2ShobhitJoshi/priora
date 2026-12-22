@@ -33,6 +33,7 @@ import {
   deleteTaskAction,
   moveTaskAction,
 } from '@/app/actions/tasks';
+import {useAutoClear} from '@/components/use-auto-clear';
 import {useSpeechInput} from '@/components/use-speech-input';
 import {VoiceWave} from '@/components/voice-wave';
 import {TaskCard, type BoardTask} from '@/components/task-card';
@@ -64,6 +65,7 @@ import {
   COLUMN_LABELS,
   type TaskStatus,
 } from '@/lib/constants';
+import {messageMs} from '@/lib/message-time';
 
 const FILTER_STORAGE_KEY = 'priora.boardFilter';
 
@@ -536,10 +538,21 @@ type CaptureNotice =
   | {kind: 'ampm-create'; draft: DictatedTaskDraft}
   | {kind: 'ampm-change'; change: SpokenChangeDraft};
 
+/** The am or pm question waits for its answer. */
+function noticeMs(notice: CaptureNotice | null): number | null {
+  if (notice?.kind === 'undo') {
+    return 3_000;
+  }
+  return notice?.kind === 'text' ? messageMs(notice.text) : null;
+}
+
 function AddTaskForm({onLand}: {onLand: (taskId: string) => void}) {
   const router = useRouter();
   const [line, setLine] = useState('');
   const [notice, setNotice] = useState<CaptureNotice | null>(null);
+  const noticeHold = useAutoClear(notice, noticeMs(notice), () =>
+    setNotice(null),
+  );
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
 
@@ -753,7 +766,10 @@ function AddTaskForm({onLand}: {onLand: (taskId: string) => void}) {
         </p>
       ) : null}
       {notice ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2 px-4 text-sm text-[var(--ink)]">
+        <div
+          {...noticeHold}
+          className="mt-2 flex flex-wrap items-center gap-2 px-4 text-sm text-[var(--ink)]"
+        >
           <p className="whitespace-pre-wrap">
             {notice.kind === 'text' || notice.kind === 'undo'
               ? notice.text
