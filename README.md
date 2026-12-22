@@ -127,3 +127,7 @@ Vercel Cron sends requests to `/api/cron/reminders`. If `CRON_SECRET` is set, au
 | `npm test` | Unit tests |
 | `npm run build` | Production build |
 | `npx prisma migrate deploy` | Apply migrations to the database |
+
+### When voice does not work
+
+Each microphone failure is saved in the `SpeechFailure` table with its reason, the screen, the browser and whether Priora was opened from a Home Screen icon. What was said is never saved. Entries are removed after 90 days, the next time that person's microphone fails.

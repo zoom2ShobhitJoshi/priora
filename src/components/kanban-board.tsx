@@ -700,6 +700,7 @@ function AddTaskForm({onLand}: {onLand: (taskId: string) => void}) {
   }
 
   const speech = useSpeechInput({
+    screen: 'board',
     onPartial: setLine,
     onFinal: (text) => {
       setLine(text);
@@ -727,21 +728,19 @@ function AddTaskForm({onLand}: {onLand: (taskId: string) => void}) {
             placeholder="Add a task, move one, or set a reminder"
             className="h-11 min-w-0 flex-1 rounded-md bg-transparent text-base text-ellipsis text-[var(--ink)] sm:text-lg placeholder:text-[var(--muted)]"
           />
-          {speech.supported ? (
-            <button
-              type="button"
-              aria-label={speech.listening ? 'Stop listening' : 'Talk'}
-              disabled={pending}
-              onClick={speech.toggle}
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-200 active:scale-95 ${
-                speech.listening
-                  ? 'bg-[var(--mint)] text-[var(--on-mint)]'
-                  : 'bg-[var(--surface-muted)] text-[var(--ink)]'
-              }`}
-            >
-              <Mic className="h-4 w-4" />
-            </button>
-          ) : null}
+          <button
+            type="button"
+            aria-label={speech.listening ? 'Stop listening' : 'Talk'}
+            disabled={pending}
+            onClick={speech.toggle}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-200 active:scale-95 ${
+              speech.listening
+                ? 'bg-[var(--mint)] text-[var(--on-mint)]'
+                : 'bg-[var(--surface-muted)] text-[var(--ink)]'
+            }`}
+          >
+            <Mic className="h-4 w-4" />
+          </button>
           <AddButton pending={pending} />
         </div>
       </form>
@@ -749,7 +748,9 @@ function AddTaskForm({onLand}: {onLand: (taskId: string) => void}) {
         <p className="mt-2 px-4 text-xs text-[var(--muted)]">Listening</p>
       ) : null}
       {speech.error ? (
-        <p className="mt-2 px-4 text-sm text-[var(--danger)]">{speech.error}</p>
+        <p role="alert" className="mt-2 px-4 text-sm text-[var(--danger)]">
+          {speech.error}
+        </p>
       ) : null}
       {notice ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 px-4 text-sm text-[var(--ink)]">

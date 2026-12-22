@@ -37,6 +37,7 @@ export function RenameForm({taskId, title, onClose}: RenameFormProps) {
   }, []);
 
   const speech = useSpeechInput({
+    screen: 'rename',
     onPartial: setHeard,
     onFinal: (text) => {
       if (!submitting.current) {
@@ -127,26 +128,24 @@ export function RenameForm({taskId, title, onClose}: RenameFormProps) {
             }}
           />
         </label>
-        {speech.supported ? (
-          <button
-            type="button"
-            aria-label={speech.listening ? 'Stop listening' : 'Edit the title by voice'}
-            disabled={pending}
-            onClick={() => {
-              setNotice(null);
-              spokenTitle.current = null;
-              speech.toggle();
-            }}
-            className={cn(
-              'flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-200 active:scale-95',
-              speech.listening
-                ? 'bg-[var(--mint)] text-[var(--on-mint)]'
-                : 'bg-[var(--surface-muted)] text-[var(--ink)]',
-            )}
-          >
-            <Mic className="h-4 w-4" />
-          </button>
-        ) : null}
+        <button
+          type="button"
+          aria-label={speech.listening ? 'Stop listening' : 'Edit the title by voice'}
+          disabled={pending}
+          onClick={() => {
+            setNotice(null);
+            spokenTitle.current = null;
+            speech.toggle();
+          }}
+          className={cn(
+            'flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-200 active:scale-95',
+            speech.listening
+              ? 'bg-[var(--mint)] text-[var(--on-mint)]'
+              : 'bg-[var(--surface-muted)] text-[var(--ink)]',
+          )}
+        >
+          <Mic className="h-4 w-4" />
+        </button>
       </div>
       {speech.listening ? (
         <p role="status" className="text-xs text-[var(--muted)]">

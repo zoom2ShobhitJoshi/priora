@@ -88,6 +88,7 @@ export function TaskAgentChat() {
   });
 
   const speech = useSpeechInput({
+    screen: 'chat',
     onPartial: (text) => setDraft(text),
     onFinal: (text) => send(text),
   });
@@ -217,17 +218,15 @@ export function TaskAgentChat() {
             className="min-h-16"
           />
         </label>
-        {speech.supported ? (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={pending}
-            onClick={speech.toggle}
-          >
-            <Mic className="h-4 w-4" />
-            {speech.listening ? 'Stop' : 'Talk'}
-          </Button>
-        ) : null}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending}
+          onClick={speech.toggle}
+        >
+          <Mic className="h-4 w-4" />
+          {speech.listening ? 'Stop' : 'Talk'}
+        </Button>
         <Button
           type="submit"
           variant="accent"
@@ -242,7 +241,9 @@ export function TaskAgentChat() {
         </p>
       ) : null}
       {speech.error ? (
-        <p className="text-xs text-[var(--danger)]">{speech.error}</p>
+        <p role="alert" className="text-xs text-[var(--danger)]">
+          {speech.error}
+        </p>
       ) : null}
     </div>
   );
