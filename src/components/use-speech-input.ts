@@ -5,8 +5,23 @@ import {
   splitSpeechCommand,
   type SpeechCommand,
 } from '@/lib/agent/dictate';
+import {recordSpeechFailureAction} from '@/app/actions/speech-failure';
+import {
+  speechDevice,
+  speechFailureMessage,
+  speechFailureReason,
+  speechListensContinuously,
+  speechRetryLimit,
+  type SpeechDevice,
+  type SpeechFailureReason,
+  type SpeechScreen,
+} from '@/lib/agent/speech-capture';
+
+/** Long enough to answer a permission prompt. */
+const START_TIMEOUT_MS = 15_000;
 
 type SpeechHandlers = {
+  screen: SpeechScreen;
   onFinal: (text: string) => void;
   onPartial?: (text: string) => void;
   onCommand?: (command: SpeechCommand, text: string) => void;
@@ -21,6 +36,7 @@ type SpeechRec = {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
+  onstart: (() => void) | null;
   onresult: ((event: {results: ArrayLike<SpeechResult>}) => void) | null;
   onerror: ((event: {error?: string}) => void) | null;
   onend: (() => void) | null;
@@ -31,7 +47,6 @@ type SpeechRec = {
 type SpeechCtor = new () => SpeechRec;
 
 export function useSpeechInput(handlers: SpeechHandlers) {
-  const [supported, setSupported] = useState(false);
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRec | null>(null);
@@ -42,17 +57,23 @@ export function useSpeechInput(handlers: SpeechHandlers) {
   const quietTimerRef = useRef<number | null>(null);
   const commandRef = useRef<SpeechCommand | null>(null);
   const retriesRef = useRef(0);
+  const startTimerRef = useRef<number | null>(null);
+  /** The last thing the browser reported, for when the retries run out. */
+  const lastCodeRef = useRef<string | undefined>(undefined);
+  const micProblemRef = useRef<string | null>(null);
   const langRef = useRef('en-IN');
   const handlersRef = useRef(handlers);
   handlersRef.current = handlers;
 
   useEffect(() => {
-    setSupported(speechCtor() !== null);
     return () => {
       keepAliveRef.current = false;
       emitOnEndRef.current = false;
       if (quietTimerRef.current) {
         window.clearTimeout(quietTimerRef.current);
+      }
+      if (startTimerRef.current) {
+        window.clearTimeout(startTimerRef.current);
       }
       recognitionRef.current?.stop();
     };
@@ -82,6 +103,36 @@ export function useSpeechInput(handlers: SpeechHandlers) {
     }
   }
 
+  function clearStartTimer() {
+    if (startTimerRef.current) {
+      window.clearTimeout(startTimerRef.current);
+      startTimerRef.current = null;
+    }
+  }
+
+  // Voice must keep working even when the failure cannot be saved.
+  function record(reason: SpeechFailureReason, note?: string) {
+    void recordSpeechFailureAction({
+      reason,
+      screen: handlersRef.current.screen,
+      detail: [note, lastCodeRef.current, micProblemRef.current]
+        .filter(Boolean)
+        .join(', '),
+      homeScreen: currentDevice().homeScreen,
+    }).catch(() => {});
+  }
+
+  function fail(reason: SpeechFailureReason) {
+    clearQuietTimer();
+    clearStartTimer();
+    keepAliveRef.current = false;
+    emitOnEndRef.current = false;
+    recognitionRef.current = null;
+    setListening(false);
+    setError(speechFailureMessage(reason, currentDevice()));
+    record(reason);
+  }
+
   function armQuietFinish() {
     clearQuietTimer();
     quietTimerRef.current = window.setTimeout(() => {
@@ -94,6 +145,7 @@ export function useSpeechInput(handlers: SpeechHandlers) {
 
   function stop(options?: {discard?: boolean}) {
     clearQuietTimer();
+    clearStartTimer();
     keepAliveRef.current = false;
     if (options?.discard) {
       emitOnEndRef.current = false;
@@ -114,9 +166,11 @@ export function useSpeechInput(handlers: SpeechHandlers) {
     const recognition = new Ctor();
     recognition.lang = langRef.current;
     recognition.interimResults = true;
-    recognition.continuous = true;
-    let failed = false;
+    recognition.continuous = speechListensContinuously(coarsePointer());
+    recognition.onstart = clearStartTimer;
     recognition.onresult = (event) => {
+      clearStartTimer();
+      lastCodeRef.current = undefined;
       retriesRef.current = 0;
       let sessionText = '';
       let lastFinal = false;
@@ -141,37 +195,28 @@ export function useSpeechInput(handlers: SpeechHandlers) {
       }
     };
     recognition.onerror = (event) => {
-      const code = event.error;
-      if (code === 'aborted' || code === 'no-speech') {
+      if (!keepAliveRef.current) {
         return;
       }
-      if (code === 'language-not-supported') {
+      lastCodeRef.current = event.error;
+      if (event.error === 'language-not-supported') {
         langRef.current = 'en-US';
         return;
       }
-      if (
-        code === 'not-allowed' ||
-        code === 'audio-capture' ||
-        code === 'service-not-allowed'
-      ) {
-        failed = true;
-        keepAliveRef.current = false;
-        setError(
-          code === 'not-allowed'
-            ? 'Allow the microphone for this site, then tap Talk again.'
-            : 'Microphone is unavailable. Type the task instead.',
-        );
+      const reason = speechFailureReason(event.error);
+      if (reason) {
+        fail(reason);
       }
     };
     recognition.onend = () => {
-      committedRef.current = heardRef.current.trim();
-      recognitionRef.current = null;
-      if (keepAliveRef.current && !failed) {
-        scheduleRestart();
+      // A take that already failed must not touch the next one.
+      if (recognitionRef.current !== recognition) {
         return;
       }
-      if (failed) {
-        setListening(false);
+      committedRef.current = heardRef.current.trim();
+      recognitionRef.current = null;
+      if (keepAliveRef.current) {
+        scheduleRestart();
         return;
       }
       finish();
@@ -179,8 +224,9 @@ export function useSpeechInput(handlers: SpeechHandlers) {
     recognitionRef.current = recognition;
     try {
       recognition.start();
-    } catch {
+    } catch (error) {
       recognitionRef.current = null;
+      lastCodeRef.current = error instanceof Error ? error.name : 'start-failed';
       scheduleRestart();
     }
   }
@@ -189,10 +235,8 @@ export function useSpeechInput(handlers: SpeechHandlers) {
     if (!keepAliveRef.current) {
       return;
     }
-    if (retriesRef.current >= 5) {
-      keepAliveRef.current = false;
-      setListening(false);
-      setError('Microphone is unavailable. Type the task instead.');
+    if (retriesRef.current >= speechRetryLimit(lastCodeRef.current)) {
+      fail(lastCodeRef.current === 'no-speech' ? 'nothing-heard' : 'stopped');
       return;
     }
     retriesRef.current += 1;
@@ -203,7 +247,7 @@ export function useSpeechInput(handlers: SpeechHandlers) {
     }, 400);
   }
 
-  function start() {
+  async function start() {
     if (listening) {
       return;
     }
@@ -213,22 +257,79 @@ export function useSpeechInput(handlers: SpeechHandlers) {
     committedRef.current = '';
     commandRef.current = null;
     retriesRef.current = 0;
+    lastCodeRef.current = undefined;
+    micProblemRef.current = null;
     clearQuietTimer();
+    clearStartTimer();
+    if (!speechCtor()) {
+      fail('unsupported');
+      return;
+    }
     handlersRef.current.onPartial?.('');
     setError(null);
     setListening(true);
+    startTimerRef.current = window.setTimeout(() => {
+      const recognition = recognitionRef.current;
+      fail('did-not-start');
+      recognition?.stop();
+    }, START_TIMEOUT_MS);
+    if (coarsePointer() && !currentDevice().iphone) {
+      const mic = await primeMicrophone();
+      if (!keepAliveRef.current || recognitionRef.current) {
+        return;
+      }
+      micProblemRef.current = mic;
+      if (mic === 'NotAllowedError' || mic === 'SecurityError') {
+        fail('blocked');
+        return;
+      }
+    }
     startSession();
   }
 
   function toggle() {
     if (listening) {
+      if (!heardRef.current.trim()) {
+        record('nothing-heard', 'stopped by hand');
+      }
       stop();
       return;
     }
-    start();
+    void start();
   }
 
-  return {supported, listening, error, toggle, stop};
+  return {listening, error, toggle, stop};
+}
+
+function coarsePointer(): boolean {
+  return window.matchMedia?.('(pointer: coarse)').matches ?? false;
+}
+
+function currentDevice(): SpeechDevice {
+  return speechDevice({
+    userAgent: navigator.userAgent,
+    platform: navigator.platform,
+    touchPoints: navigator.maxTouchPoints,
+    homeScreen:
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      (navigator as Navigator & {standalone?: boolean}).standalone === true,
+  });
+}
+
+/** Asks for the microphone first, so Android shows its prompt. Null when fine. */
+async function primeMicrophone(): Promise<string | null> {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    return 'no-getUserMedia';
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    for (const track of stream.getTracks()) {
+      track.stop();
+    }
+    return null;
+  } catch (error) {
+    return error instanceof DOMException ? error.name : 'unknown';
+  }
 }
 
 function speechCtor(): SpeechCtor | null {

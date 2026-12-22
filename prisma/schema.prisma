@@ -8,17 +8,18 @@ datasource db {
 }
 
 model User {
-  id            String         @id @default(cuid())
-  name          String?
-  email         String?        @unique
-  emailVerified DateTime?
-  image         String?
-  accounts      Account[]
-  sessions      Session[]
-  tasks         Task[]
-  notifications Notification[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id             String          @id @default(cuid())
+  name           String?
+  email          String?         @unique
+  emailVerified  DateTime?
+  image          String?
+  accounts       Account[]
+  sessions       Session[]
+  tasks          Task[]
+  notifications  Notification[]
+  speechFailures SpeechFailure[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 }
 
 model Account {
@@ -88,4 +89,19 @@ model Notification {
   task      Task?     @relation(fields: [taskId], references: [id], onDelete: SetNull)
 
   @@index([userId, readAt])
+}
+
+/// One time the microphone did not work, and why. Never holds what was said.
+model SpeechFailure {
+  id         String   @id @default(cuid())
+  userId     String
+  reason     String
+  screen     String
+  detail     String?
+  browser    String
+  homeScreen Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
