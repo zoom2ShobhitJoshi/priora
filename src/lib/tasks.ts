@@ -1,4 +1,5 @@
 import {
+  ACTIVE_STATUSES,
   BOARD_COLUMNS,
   HISTORY_STATUSES,
   TASK_STATUS,
@@ -19,6 +20,18 @@ export async function listBoardTasks(userId: string) {
       status: {in: [...BOARD_COLUMNS]},
     },
     orderBy: [{status: 'asc'}, {rank: 'asc'}, {createdAt: 'asc'}, {id: 'asc'}],
+  });
+}
+
+/** Open tasks with a reminder, soonest first. */
+export async function listUpcomingTasks(userId: string) {
+  return prisma.task.findMany({
+    where: {
+      userId,
+      status: {in: [...ACTIVE_STATUSES]},
+      reminderAt: {not: null},
+    },
+    orderBy: [{reminderAt: 'asc'}, {createdAt: 'asc'}, {id: 'asc'}],
   });
 }
 
@@ -155,6 +168,22 @@ export async function setTaskPriority(
     where: {id: taskId},
     data: {priority: parsePriority(priority)},
   });
+}
+
+export async function renameTask(
+  userId: string,
+  taskId: string,
+  rawTitle: string,
+) {
+  const title = rawTitle.trim();
+  if (!title) {
+    throw new Error('Title is required');
+  }
+  const task = await prisma.task.findFirst({where: {id: taskId, userId}});
+  if (!task) {
+    throw new Error('Task not found');
+  }
+  return prisma.task.update({where: {id: taskId}, data: {title}});
 }
 
 export async function toggleTaskDone(userId: string, taskId: string) {
