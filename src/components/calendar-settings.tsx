@@ -1,0 +1,104 @@
+'use client';
+
+import {useState} from 'react';
+import {disconnectCalendarAction} from '@/app/actions/calendar';
+import {Button} from '@/components/ui/button';
+import type {CalendarStatus} from '@/lib/calendar/sync';
+
+const OUTCOMES: Record<string, string> = {
+  connected: 'Connected. Your upcoming reminders are being added.',
+  cancelled: 'Google Calendar was not connected.',
+  permission:
+    'Priora needs the calendar permission to add reminders. Connect again and leave its box ticked.',
+  failed: 'Google Calendar could not be connected. Try again.',
+};
+
+export function CalendarSettings({
+  status,
+  outcome,
+}: {
+  status: CalendarStatus;
+  outcome?: string;
+}) {
+  const [asking, setAsking] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState(outcome ? OUTCOMES[outcome] : undefined);
+
+  async function disconnect() {
+    setPending(true);
+    try {
+      const {removed} = await disconnectCalendarAction();
+      setMessage(
+        removed
+          ? 'Disconnected. The Priora calendar was removed.'
+          : 'Disconnected. If the Priora calendar is still in Google Calendar, you can delete it there.',
+      );
+      setAsking(false);
+    } catch {
+      setMessage('Could not disconnect. Try again.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="rounded-2xl bg-[var(--surface)] p-6 shadow-[0_0_0_1px_var(--line)]">
+      <h2 className="text-xl text-[var(--ink)]">Google Calendar</h2>
+      <p className="mt-3 text-sm text-[var(--muted)]">
+        {status === 'on'
+          ? 'Reminders go to your Priora calendar, with an alert 10 minutes before and at the time. If you move one there, the task moves too.'
+          : 'Get reminders on your phone, even when Priora is closed. Priora makes its own calendar and cannot see your other ones.'}
+      </p>
+      {status === 'reconnect' ? (
+        <p role="alert" className="mt-3 text-sm text-[var(--danger)]">
+          Reminders are not reaching Google Calendar. Connect again to fix this.
+        </p>
+      ) : null}
+      {message ? (
+        <p role="status" className="mt-3 text-sm text-[var(--ink)]">
+          {message}
+        </p>
+      ) : null}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {status === 'on' ? null : (
+          // A plain link, because this leaves for Google and must not preload.
+          <a
+            href="/api/calendar/connect"
+            className="inline-flex h-10 items-center rounded-lg bg-[var(--mint)] px-4 text-sm font-semibold text-[var(--on-mint)] hover:opacity-90"
+          >
+            {status === 'reconnect'
+              ? 'Reconnect Google Calendar'
+              : 'Connect Google Calendar'}
+          </a>
+        )}
+        {status !== 'off' && !asking ? (
+          <Button variant="outline" onClick={() => setAsking(true)}>
+            Disconnect
+          </Button>
+        ) : null}
+        {status !== 'off' && asking ? (
+          <>
+            <p className="w-full text-sm text-[var(--ink)]">
+              This removes the Priora calendar and its alerts. Your tasks stay
+              here.
+            </p>
+            <Button
+              variant="danger"
+              disabled={pending}
+              onClick={() => void disconnect()}
+            >
+              {pending ? 'Disconnecting' : 'Disconnect'}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={pending}
+              onClick={() => setAsking(false)}
+            >
+              Keep connected
+            </Button>
+          </>
+        ) : null}
+      </div>
+    </section>
+  );
+}

@@ -8,9 +8,9 @@ datasource db {
 }
 
 model User {
-  id             String          @id @default(cuid())
+  id             String              @id @default(cuid())
   name           String?
-  email          String?         @unique
+  email          String?             @unique
   emailVerified  DateTime?
   image          String?
   accounts       Account[]
@@ -18,8 +18,10 @@ model User {
   tasks          Task[]
   notifications  Notification[]
   speechFailures SpeechFailure[]
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  calendar       CalendarConnection?
+  calendarLinks  CalendarLink[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
 }
 
 model Account {
@@ -104,4 +106,30 @@ model SpeechFailure {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+/// A person's own "Priora" Google calendar. The token is stored encrypted.
+model CalendarConnection {
+  userId         String    @id
+  refreshToken   String
+  calendarId     String
+  needsReconnect Boolean   @default(false)
+  /// One sync at a time: who holds it, and whether the board changed meanwhile.
+  syncingUntil   DateTime?
+  syncAgain      Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// What the calendar last showed for a task. It outlives a deleted task, so
+/// that the event can still be removed if Google was unavailable.
+model CalendarLink {
+  taskId     String   @id
+  userId     String
+  title      String
+  reminderAt DateTime
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
