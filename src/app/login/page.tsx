@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {auth, authFlags, signIn} from '@/auth';
 import {Button} from '@/components/ui/button';
@@ -84,6 +85,12 @@ export default async function LoginPage() {
               .
             </p>
           ) : null}
+
+          <p className="text-sm text-[var(--muted)]">
+            <Link href="/about" className="underline">About</Link>
+            {' · '}
+            <Link href="/privacy" className="underline">Privacy policy</Link>
+          </p>
         </div>
       </main>
     </div>

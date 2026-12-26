@@ -113,6 +113,8 @@ gh repo create priora --private --source=. --remote=origin --push
    `https://<your-project>.vercel.app/api/auth/callback/google`  
    Origin: `https://<your-project>.vercel.app`
 
+For Google's branding check, use `/about` as the home page, `/privacy` as the privacy policy and `docs/logo/priora-logo-google-120.png` as the logo. `public/google*.html` proves to Google who owns the address, so keep it.
+
 Every push to `main` triggers a Vercel production deploy. PRs get preview URLs. GitHub Actions (`.github/workflows/ci.yml`) runs tests/typecheck on PR and `main`.
 
 ### 4. Cron auth (optional)
