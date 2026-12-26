@@ -1,6 +1,8 @@
 'use server';
 
 import {revalidatePath} from 'next/cache';
+import {after} from 'next/server';
+import {syncCalendar} from '@/lib/calendar/sync';
 import {TASK_STATUS, type TaskStatus} from '@/lib/constants';
 import {requireUserId} from '@/lib/session';
 import {
@@ -17,12 +19,13 @@ import {
   toggleTaskDone,
 } from '@/lib/tasks';
 
-function revalidateAll() {
+function revalidateAll(userId: string) {
   revalidatePath('/');
   revalidatePath('/board');
   revalidatePath('/upcoming');
   revalidatePath('/history');
   revalidatePath('/notifications');
+  after(() => syncCalendar(userId));
 }
 
 export async function createTaskAction(formData: FormData) {
@@ -39,7 +42,7 @@ export async function createTaskAction(formData: FormData) {
     reminderTime: reminderTime || undefined,
     priority,
   });
-  revalidateAll();
+  revalidateAll(userId);
 }
 
 export async function createDictatedTaskAction(input: {
@@ -57,7 +60,7 @@ export async function createDictatedTaskAction(input: {
     reminderDate: input.reminderDate?.trim() || undefined,
     reminderTime: input.reminderTime?.trim() || undefined,
   });
-  revalidateAll();
+  revalidateAll(userId);
   return {id: task.id};
 }
 
@@ -82,7 +85,7 @@ export async function applySpokenChangeAction(input: {
     }
     await setTaskReminder(userId, input.taskId, date, time);
   }
-  revalidateAll();
+  revalidateAll(userId);
 }
 
 function isBoardStatus(status: TaskStatus | undefined): status is TaskStatus {
@@ -97,19 +100,19 @@ function isBoardStatus(status: TaskStatus | undefined): status is TaskStatus {
 export async function renameTaskAction(taskId: string, title: string) {
   const userId = await requireUserId();
   await renameTask(userId, taskId, title);
-  revalidateAll();
+  revalidateAll(userId);
 }
 
 export async function setPriorityAction(taskId: string, priority: string) {
   const userId = await requireUserId();
   await setTaskPriority(userId, taskId, priority);
-  revalidateAll();
+  revalidateAll(userId);
 }
 
 export async function toggleDoneAction(taskId: string) {
   const userId = await requireUserId();
   await toggleTaskDone(userId, taskId);
-  revalidateAll();
+  revalidateAll(userId);
 }
 
 export async function moveTaskAction(
@@ -119,7 +122,7 @@ export async function moveTaskAction(
 ) {
   const userId = await requireUserId();
   await moveTask(userId, taskId, status, rank);
-  revalidateAll();
+  revalidateAll(userId);
 }
 
 export async function reorderColumnAction(
@@ -128,7 +131,7 @@ export async function reorderColumnAction(
 ) {
   const userId = await requireUserId();
   await reorderColumn(userId, status, orderedIds);
-  revalidateAll();
+  revalidateAll(userId);
 }
 
 export async function setReminderAction(formData: FormData) {
@@ -137,23 +140,23 @@ export async function setReminderAction(formData: FormData) {
   const date = String(formData.get('date') ?? '');
   const time = String(formData.get('time') ?? '09:30');
   await setTaskReminder(userId, taskId, date, time);
-  revalidateAll();
+  revalidateAll(userId);
 }
 
 export async function clearReminderAction(taskId: string) {
   const userId = await requireUserId();
   await clearTaskReminder(userId, taskId);
-  revalidateAll();
+  revalidateAll(userId);
 }
 
 export async function markNotRequiredAction(taskId: string) {
   const userId = await requireUserId();
   await markNotRequired(userId, taskId);
-  revalidateAll();
+  revalidateAll(userId);
 }
 
 export async function deleteTaskAction(taskId: string) {
   const userId = await requireUserId();
   await deleteTask(userId, taskId);
-  revalidateAll();
+  revalidateAll(userId);
 }

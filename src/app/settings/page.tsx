@@ -1,6 +1,8 @@
 import {redirect} from 'next/navigation';
 import {auth, authFlags} from '@/auth';
 import {AppShell} from '@/components/app-shell';
+import {CalendarSettings} from '@/components/calendar-settings';
+import {calendarStatus} from '@/lib/calendar/sync';
 import {
   DEFAULT_REMINDER_HOUR,
   DEFAULT_REMINDER_MINUTE,
@@ -8,13 +10,19 @@ import {
 } from '@/lib/constants';
 import {unreadNotificationCount} from '@/lib/notifications';
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{calendar?: string | string[]}>;
+}) {
   const session = await auth();
   if (!session?.user?.id) {
     redirect('/login');
   }
 
   const unread = await unreadNotificationCount(session.user.id);
+  const calendar = await calendarStatus(session.user.id);
+  const outcome = (await searchParams)?.calendar;
   const defaultTime = `${String(DEFAULT_REMINDER_HOUR).padStart(2, '0')}:${String(DEFAULT_REMINDER_MINUTE).padStart(2, '0')}`;
 
   return (
@@ -52,6 +60,13 @@ export default async function SettingsPage() {
             browser&apos;s system notification sound if you allow notifications.
           </p>
         </section>
+
+        {authFlags.googleConfigured ? (
+          <CalendarSettings
+            status={calendar}
+            outcome={typeof outcome === 'string' ? outcome : undefined}
+          />
+        ) : null}
 
         <section className="rounded-2xl bg-[var(--surface)] p-6 shadow-[0_0_0_1px_var(--line)]">
           <h2 className="text-xl text-[var(--ink)]">Account</h2>
