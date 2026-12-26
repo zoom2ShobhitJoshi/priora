@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
+import {Logo} from '@/components/logo';
 
 export const metadata: Metadata = {title: 'About Priora'};
 
@@ -16,7 +17,7 @@ export default function AboutPage() {
     <main>
       <header className="on-hero px-5 py-16">
         <div className="mx-auto max-w-4xl">
-          <p className="text-xl font-bold">Priora</p>
+          <Logo />
           <h1 className="mt-6 max-w-[11ch] text-[clamp(40px,7vw,76px)] leading-none tracking-[-.05em]">
             Rank what matters. Move it.
           </h1>

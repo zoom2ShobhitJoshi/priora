@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {auth, authFlags, signIn} from '@/auth';
+import {Logo} from '@/components/logo';
 import {Button} from '@/components/ui/button';
 
 export default async function LoginPage() {
@@ -12,7 +13,7 @@ export default async function LoginPage() {
   return (
     <div className="on-hero flex min-h-screen flex-col">
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-5 py-16">
-        <p className="text-xl font-bold">Priora</p>
+        <Logo />
         <h1 className="mt-6 max-w-[11ch] text-[clamp(44px,8.2vw,104px)] leading-[.96] tracking-[-.055em]">
           Rank what matters. Move it.
         </h1>
