@@ -26,7 +26,7 @@ export async function unlockReminderAudio(): Promise<void> {
   if (!ctx) {
     return;
   }
-  if (ctx.state === 'suspended') {
+  if (ctx.state !== 'running') {
     await ctx.resume();
   }
   unlocked = true;
@@ -41,7 +41,8 @@ export async function playReminderChime(): Promise<void> {
   if (!ctx) {
     return;
   }
-  if (ctx.state === 'suspended') {
+  // An iPhone also interrupts audio, for a call or when the app is left.
+  if (ctx.state !== 'running') {
     try {
       await ctx.resume();
     } catch {

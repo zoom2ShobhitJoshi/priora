@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
-  useEffectEvent,
   useMemo,
   useState,
   type ReactNode,
@@ -48,13 +48,12 @@ export function NotificationLiveProvider({
   const [unreadCount, setUnreadCount] = useState(initialUnread);
   const [toast, setToast] = useState<ToastState>(null);
 
-  const syncFromServer = useEffectEvent((count: number) => {
-    setUnreadCount(count);
-  });
-
-  useEffect(() => {
-    syncFromServer(initialUnread);
-  }, [initialUnread]);
+  // The server's count wins whenever it sends a new one.
+  const [serverUnread, setServerUnread] = useState(initialUnread);
+  if (serverUnread !== initialUnread) {
+    setServerUnread(initialUnread);
+    setUnreadCount(initialUnread);
+  }
 
   useEffect(() => {
     if (!toast) {
@@ -64,7 +63,7 @@ export function NotificationLiveProvider({
     return () => window.clearTimeout(id);
   }, [toast]);
 
-  const applyCreatedAlerts = useEffectEvent(
+  const applyCreatedAlerts = useCallback(
     (created: number, alerts: ReminderAlert[]) => {
       setUnreadCount((current) => nextUnreadCount(current, created));
       if (alerts.length === 0) {
@@ -81,6 +80,7 @@ export function NotificationLiveProvider({
             : alerts.map((alert) => alert.body).join(' · '),
       });
     },
+    [],
   );
 
   const value = useMemo(
@@ -92,7 +92,7 @@ export function NotificationLiveProvider({
     <NotificationLiveContext.Provider value={value}>
       {children}
       {toast ? (
-        <div className="land fixed top-20 right-4 z-50 max-w-sm rounded-2xl bg-[var(--surface)] p-4 shadow-[0_18px_50px_#0005,0_0_0_1px_var(--line)]">
+        <div className="land fixed top-[calc(5rem+env(safe-area-inset-top))] right-4 z-50 max-w-[min(24rem,calc(100vw-2rem))] rounded-2xl bg-[var(--surface)] p-4 wrap-anywhere shadow-[0_18px_50px_#0005,0_0_0_1px_var(--line)]">
           <p className="text-xs font-semibold text-[var(--accent)]">
             {toast.title}
           </p>

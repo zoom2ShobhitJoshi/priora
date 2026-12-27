@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {auth, authFlags} from '@/auth';
 import {AppShell} from '@/components/app-shell';
@@ -67,6 +68,19 @@ export default async function SettingsPage({
             outcome={typeof outcome === 'string' ? outcome : undefined}
           />
         ) : null}
+
+        <section className="rounded-2xl bg-[var(--surface)] p-6 shadow-[0_0_0_1px_var(--line)]">
+          <h2 className="text-xl text-[var(--ink)]">On your phone</h2>
+          <p className="mt-3 text-sm text-[var(--muted)]">
+            Put Priora on your home screen and open it like an app.
+          </p>
+          <Link
+            href="/install"
+            className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent)] underline"
+          >
+            Install on your phone
+          </Link>
+        </section>
 
         <section className="rounded-2xl bg-[var(--surface)] p-6 shadow-[0_0_0_1px_var(--line)]">
           <h2 className="text-xl text-[var(--ink)]">Account</h2>

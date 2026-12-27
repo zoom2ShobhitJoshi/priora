@@ -21,7 +21,7 @@ export function ReminderSweep() {
   const {applyCreatedAlerts} = useNotificationLive();
 
   const handleSweepResult = useEffectEvent(
-    async (result: Awaited<ReturnType<typeof sweepRemindersAction>>) => {
+    (result: Awaited<ReturnType<typeof sweepRemindersAction>>) => {
       if (!shouldPlayReminderSound(result.created)) {
         return;
       }
@@ -29,11 +29,8 @@ export function ReminderSweep() {
       applyCreatedAlerts(result.created, result.alerts);
       router.refresh();
 
-      try {
-        await playReminderChime();
-      } catch {
-        // Autoplay may still be blocked until a gesture unlocks audio.
-      }
+      // Not awaited: an iPhone can leave this waiting for a tap forever.
+      playReminderChime().catch(() => {});
 
       const summary = browserNotificationFromAlerts(result.alerts);
       if (
@@ -41,25 +38,28 @@ export function ReminderSweep() {
         typeof Notification !== 'undefined' &&
         Notification.permission === 'granted'
       ) {
-        new Notification(summary.title, {
-          body: summary.body,
-          silent: false,
-        });
+        try {
+          new Notification(summary.title, {
+            body: summary.body,
+            silent: false,
+          });
+        } catch {
+          // Phones do not let a page show one. The inbox and toast still do.
+        }
       }
     },
   );
 
   useEffect(() => {
     const unlock = () => {
-      void unlockReminderAudio();
+      unlockReminderAudio().catch(() => {});
     };
     const gestures = new AbortController();
+    // Every tap, because an iPhone stops the audio when the app is left.
     window.addEventListener('pointerdown', unlock, {
-      once: true,
       signal: gestures.signal,
     });
     window.addEventListener('keydown', unlock, {
-      once: true,
       signal: gestures.signal,
     });
 
@@ -71,14 +71,35 @@ export function ReminderSweep() {
     }
 
     let cancelled = false;
+    let busy = false;
 
+    // One at a time: taps wait behind a slow check. It also runs in a hidden
+    // tab, so a reminder still chimes while another tab is open.
     const run = async () => {
-      const result = await sweepRemindersAction();
-      if (cancelled) {
+      if (busy) {
         return;
       }
-      await handleSweepResult(result);
+      busy = true;
+      try {
+        const result = await sweepRemindersAction();
+        if (!cancelled) {
+          handleSweepResult(result);
+        }
+      } catch {
+        // No connection. The next check tries again.
+      } finally {
+        busy = false;
+      }
     };
+    // A phone pauses the page, so check at once when it is opened again.
+    const onVisible = () => {
+      if (!document.hidden) {
+        void run();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible, {
+      signal: gestures.signal,
+    });
 
     void run();
     const id = window.setInterval(() => {

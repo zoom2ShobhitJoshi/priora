@@ -11,9 +11,11 @@ import {
 type ReminderFormProps = {
   taskId: string;
   reminderAt: Date | string | null;
+  /** Says so when a change did not go through. */
+  run: (action: () => Promise<unknown>) => Promise<void>;
 };
 
-export function ReminderForm({taskId, reminderAt}: ReminderFormProps) {
+export function ReminderForm({taskId, reminderAt, run}: ReminderFormProps) {
   const existing = reminderAt ? new Date(reminderAt) : null;
   const defaultDate = existing
     ? toIstDateInputValue(existing)
@@ -25,7 +27,10 @@ export function ReminderForm({taskId, reminderAt}: ReminderFormProps) {
       <p className="text-xs font-semibold text-[var(--ink)]">
         Reminder (IST)
       </p>
-      <form action={setReminderAction} className="flex flex-wrap items-end gap-2">
+      <form
+        action={(data) => run(() => setReminderAction(data))}
+        className="flex flex-wrap items-end gap-2"
+      >
         <input type="hidden" name="taskId" value={taskId} />
         <label className="space-y-1 text-xs text-[var(--muted)]">
           Date
@@ -40,7 +45,7 @@ export function ReminderForm({taskId, reminderAt}: ReminderFormProps) {
         </Button>
       </form>
       {existing ? (
-        <form action={clearReminderAction.bind(null, taskId)}>
+        <form action={() => run(() => clearReminderAction(taskId))}>
           <Button type="submit" size="sm" variant="ghost">
             Clear reminder
           </Button>

@@ -133,7 +133,7 @@ export function filterTasksForBoardDetailed<T extends BoardFilterTask>(
   }
 
   const visible: T[] = [];
-  for (const [status, list] of byStatus) {
+  for (const list of byStatus.values()) {
     list.sort((a, b) => a.rank - b.rank);
     const limited =
       filter.limit === 'all' ? list : list.slice(0, filter.limit);

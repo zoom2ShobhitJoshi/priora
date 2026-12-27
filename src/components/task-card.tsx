@@ -12,6 +12,7 @@ import {
 } from '@/app/actions/tasks';
 import {HoldToDelete} from '@/components/hold-to-delete';
 import {PriorityPicker} from '@/components/priority-picker';
+import {TASK_ACTION_FAILED, useTaskAction} from '@/components/use-task-action';
 import {ReminderForm} from '@/components/reminder-form';
 import {RenameForm} from '@/components/rename-form';
 import {Button} from '@/components/ui/button';
@@ -115,7 +116,8 @@ function SortableTaskCard({
       dragHandle={
         <button
           type="button"
-          className="mt-0.5 cursor-grab text-[var(--muted)] active:cursor-grabbing"
+          // The padding is the touch area. Without touch-none a phone scrolls.
+          className="-my-2.5 -mr-2 -ml-3 cursor-grab touch-none py-3 pr-2 pl-3 text-[var(--muted)] active:cursor-grabbing"
           aria-label="Drag task"
           {...attributes}
           {...listeners}
@@ -157,6 +159,7 @@ function TaskCardFrame({
     : null;
   const priority = parsePriority(task.priority);
   const done = task.status === TASK_STATUS.COMPLETED;
+  const {failed, run} = useTaskAction();
 
   return (
     <article
@@ -174,7 +177,7 @@ function TaskCardFrame({
           type="button"
           aria-label={done ? 'Mark as todo' : 'Mark complete'}
           aria-pressed={done}
-          onClick={() => toggleDoneAction(task.id)}
+          onClick={() => run(() => toggleDoneAction(task.id))}
           className={cn(
             'mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border-2 transition-colors',
             done
@@ -184,7 +187,7 @@ function TaskCardFrame({
         >
           <Check className="h-3.5 w-3.5" />
         </button>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 wrap-anywhere">
           <button
             type="button"
             onClick={onToggle}
@@ -239,7 +242,7 @@ function TaskCardFrame({
               <PriorityPicker
                 value={priority}
                 onSelect={(next: TaskPriority) =>
-                  setPriorityAction(task.id, next)
+                  run(() => setPriorityAction(task.id, next))
                 }
               />
               <div className="flex flex-wrap gap-2">
@@ -248,18 +251,21 @@ function TaskCardFrame({
                   current={task.status}
                   status={TASK_STATUS.TODO}
                   label="Todo"
+                  run={run}
                 />
                 <StatusMoveButton
                   taskId={task.id}
                   current={task.status}
                   status={TASK_STATUS.IN_PROGRESS}
                   label="In Progress"
+                  run={run}
                 />
                 <StatusMoveButton
                   taskId={task.id}
                   current={task.status}
                   status={TASK_STATUS.COMPLETED}
                   label="Complete"
+                  run={run}
                 />
                 <Button
                   ref={renameButton}
@@ -274,7 +280,7 @@ function TaskCardFrame({
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => markNotRequiredAction(task.id)}
+                  onClick={() => run(() => markNotRequiredAction(task.id))}
                 >
                   Not required
                 </Button>
@@ -285,9 +291,15 @@ function TaskCardFrame({
                 <ReminderForm
                   taskId={task.id}
                   reminderAt={task.reminderAt}
+                  run={run}
                 />
               ) : null}
             </div>
+          ) : null}
+          {failed ? (
+            <p role="alert" className="mt-2 text-xs text-[var(--danger)]">
+              {TASK_ACTION_FAILED}
+            </p>
           ) : null}
         </div>
       </div>
@@ -300,7 +312,9 @@ function StatusMoveButton({
   current,
   status,
   label,
+  run,
 }: {
+  run: (action: () => Promise<unknown>) => void;
   taskId: string;
   current: string;
   status: TaskStatus;
@@ -318,7 +332,7 @@ function StatusMoveButton({
     <Button
       size="sm"
       variant="outline"
-      onClick={() => moveTaskAction(taskId, status, 0)}
+      onClick={() => run(() => moveTaskAction(taskId, status, 0))}
     >
       {label}
     </Button>

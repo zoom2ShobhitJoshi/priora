@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffectEvent, useState, useTransition} from 'react';
+import {useEffect, useRef, useState, useTransition} from 'react';
 import {Mic} from 'lucide-react';
 import {askTaskAgentAction} from '@/app/actions/agent';
 import {createDictatedTaskAction} from '@/app/actions/tasks';
@@ -56,25 +56,37 @@ export function TaskAgentChat() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const list = useRef<HTMLDivElement>(null);
 
-  const send = useEffectEvent((text: string) => {
+  // Keeps the newest message in view.
+  useEffect(() => {
+    list.current?.scrollTo({top: list.current.scrollHeight});
+  }, [messages.length, pending]);
+
+  function send(text: string) {
     const trimmed = text.trim();
     if (!trimmed || pending) return;
 
-    const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
-      role: 'user',
-      text: trimmed,
-    };
-    setMessages((prev) => [...prev, userMsg]);
+    setMessages((prev) => [
+      ...prev,
+      {id: `u-${prev.length}`, role: 'user', text: trimmed},
+    ]);
     setDraft('');
 
     startTransition(async () => {
-      const reply = await askTaskAgentAction(trimmed);
+      let reply: Awaited<ReturnType<typeof askTaskAgentAction>>;
+      try {
+        reply = await askTaskAgentAction(trimmed);
+      } catch {
+        reply = {
+          text: 'That did not go through. Check your connection and try again.',
+          shareable: false,
+        };
+      }
       setMessages((prev) => [
         ...prev,
         {
-          id: `a-${Date.now()}`,
+          id: `a-${prev.length}`,
           role: 'agent',
           text: reply.text,
           shareable: reply.shareable,
@@ -85,7 +97,7 @@ export function TaskAgentChat() {
         },
       ]);
     });
-  });
+  }
 
   const speech = useSpeechInput({
     screen: 'chat',
@@ -147,11 +159,14 @@ export function TaskAgentChat() {
         ))}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-2">
+      <div
+        ref={list}
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain py-2"
+      >
         {messages.map((message) => (
           <div
             key={message.id}
-            className={`max-w-[92%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap ${
+            className={`max-w-[92%] rounded-2xl px-4 py-2.5 text-sm wrap-anywhere whitespace-pre-wrap ${
               message.role === 'user'
                 ? 'ml-auto rounded-br-[5px] bg-[#06291f] text-white dark:bg-[#1f5a47]'
                 : 'mr-auto rounded-bl-[5px] bg-[var(--pale)] text-[var(--ink)]'
