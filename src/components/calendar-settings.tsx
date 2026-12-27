@@ -3,14 +3,23 @@
 import {useState} from 'react';
 import {disconnectCalendarAction} from '@/app/actions/calendar';
 import {Button} from '@/components/ui/button';
-import type {CalendarStatus} from '@/lib/calendar/sync';
+import type {CalendarStatus, DisconnectResult} from '@/lib/calendar/sync';
 
 const OUTCOMES: Record<string, string> = {
   connected: 'Connected. Your upcoming reminders are being added.',
+  replaced:
+    'Connected. If an older Priora calendar is still in Google Calendar, delete it there so you are not reminded twice.',
   cancelled: 'Google Calendar was not connected.',
   permission:
     'Priora needs the calendar permission to add reminders. Connect again and leave its box ticked.',
   failed: 'Google Calendar could not be connected. Try again.',
+};
+
+const DISCONNECTED: Record<DisconnectResult, string> = {
+  removed: 'Disconnected. The Priora calendar was removed.',
+  left: 'Disconnected. If the Priora calendar is still in Google Calendar, delete it there.',
+  retry:
+    'Google did not answer, so the calendar is still connected. Try again in a minute.',
 };
 
 export function CalendarSettings({
@@ -27,12 +36,7 @@ export function CalendarSettings({
   async function disconnect() {
     setPending(true);
     try {
-      const {removed} = await disconnectCalendarAction();
-      setMessage(
-        removed
-          ? 'Disconnected. The Priora calendar was removed.'
-          : 'Disconnected. If the Priora calendar is still in Google Calendar, you can delete it there.',
-      );
+      setMessage(DISCONNECTED[await disconnectCalendarAction()]);
       setAsking(false);
     } catch {
       setMessage('Could not disconnect. Try again.');

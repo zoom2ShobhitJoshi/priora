@@ -15,6 +15,9 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
+// Time for a task change to reach Google Calendar after the page has answered.
+export const maxDuration = 60;
+
 export const metadata: Metadata = {
   title: 'Priora — Priority Board',
   description:

@@ -25,7 +25,7 @@ function revalidateAll(userId: string) {
   revalidatePath('/upcoming');
   revalidatePath('/history');
   revalidatePath('/notifications');
-  after(() => syncCalendar(userId));
+  after(() => syncCalendar(userId, {retry: true}));
 }
 
 export async function createTaskAction(formData: FormData) {

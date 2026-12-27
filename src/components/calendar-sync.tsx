@@ -2,13 +2,17 @@
 
 import {useRouter} from 'next/navigation';
 import {useEffect, useEffectEvent, useState} from 'react';
-import {syncCalendarAction} from '@/app/actions/calendar';
+import type {SyncResult} from '@/lib/calendar/sync';
 
-const EVERY_MS = 5 * 60_000;
+/** Sends what Google missed. It asks Google nothing when the two match. */
+const PUSH_MS = 20_000;
+/** Looks for events moved in Google Calendar. */
+const PULL_MS = 5 * 60_000;
 
 /** Outside the component, so moving between pages does not sync again. */
 let lastRun = 0;
-let lastStatus: string = 'off';
+let lastPull = 0;
+let lastStatus: SyncResult['status'] = 'off';
 
 /** Brings in events moved in Google Calendar and says when alerts will not come. */
 export function CalendarSync({hideReconnect}: {hideReconnect: boolean}) {
@@ -16,17 +20,26 @@ export function CalendarSync({hideReconnect}: {hideReconnect: boolean}) {
   const [status, setStatus] = useState(lastStatus);
 
   const run = useEffectEvent(async () => {
-    if (
-      document.visibilityState !== 'visible' ||
-      Date.now() - lastRun < EVERY_MS
-    ) {
+    const now = Date.now();
+    const pull = now - lastPull >= PULL_MS;
+    const push = lastStatus !== 'off' && now - lastRun >= PUSH_MS;
+    if (document.visibilityState !== 'visible' || !(pull || push)) {
       return;
     }
-    lastRun = Date.now();
+    lastRun = now;
+    if (pull) {
+      lastPull = now;
+    }
     try {
-      const result = await syncCalendarAction();
-      lastStatus = result.status;
-      setStatus(result.status);
+      const response = await fetch(`/api/calendar/sync${pull ? '?pull' : ''}`, {
+        method: 'POST',
+      });
+      const result = (await response.json()) as SyncResult;
+      // While another run is busy, keep what is shown.
+      if (result.status !== 'busy' || lastStatus === 'off') {
+        lastStatus = result.status;
+        setStatus(result.status);
+      }
       if (result.boardChanged) {
         router.refresh();
       }
@@ -38,7 +51,7 @@ export function CalendarSync({hideReconnect}: {hideReconnect: boolean}) {
   useEffect(() => {
     const check = () => void run();
     check();
-    const id = window.setInterval(check, 60_000);
+    const id = window.setInterval(check, PUSH_MS);
     document.addEventListener('visibilitychange', check);
     return () => {
       window.clearInterval(id);

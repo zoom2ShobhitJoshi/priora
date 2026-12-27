@@ -5,13 +5,14 @@ import {requireUserId} from '@/lib/session';
 
 export const maxDuration = 60;
 
-type Outcome = 'connected' | 'cancelled' | 'permission' | 'failed';
+type Outcome = 'connected' | 'replaced' | 'cancelled' | 'permission' | 'failed';
 
 export async function GET(request: NextRequest) {
+  const stopAt = Date.now() + 40_000;
   const userId = await requireUserId();
   const outcome = await finish(request, userId);
-  if (outcome === 'connected') {
-    after(() => syncCalendar(userId));
+  if (outcome === 'connected' || outcome === 'replaced') {
+    after(() => syncCalendar(userId, {retry: true, stopAt}));
   }
   const response = NextResponse.redirect(
     new URL(`/settings?calendar=${outcome}`, request.nextUrl.origin),
@@ -44,11 +45,11 @@ async function finish(request: NextRequest, userId: string): Promise<Outcome> {
     if (!reply.access_token || !reply.refresh_token) {
       return 'failed';
     }
-    await connectCalendar(userId, {
+    const cleared = await connectCalendar(userId, {
       accessToken: reply.access_token,
       refreshToken: reply.refresh_token,
     });
-    return 'connected';
+    return cleared ? 'connected' : 'replaced';
   } catch (error) {
     console.error(
       'Calendar was not connected',

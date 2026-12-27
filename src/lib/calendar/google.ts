@@ -12,7 +12,28 @@ const ALERT_MINUTES = [10, 0];
 /** Access was taken away or the calendar is gone. Only the person can fix it. */
 export class CalendarAccessError extends Error {}
 
-export type CalendarEvent = {id: string; start: Date | null};
+/** Google refused one request. A temporary refusal is worth sending again. */
+export class GoogleRequestError extends Error {
+  constructor(
+    message: string,
+    readonly temporary: boolean,
+  ) {
+    super(message);
+  }
+}
+
+/** No answer at all, such as a timeout, also counts as temporary. */
+export function isTemporary(error: unknown): boolean {
+  return error instanceof GoogleRequestError
+    ? error.temporary
+    : !(error instanceof CalendarAccessError);
+}
+
+export type CalendarEvent = {
+  id: string;
+  start: Date | null;
+  end: Date | null;
+};
 
 type TokenReply = {
   access_token?: string;
@@ -67,7 +88,10 @@ async function requestToken(
     throw new CalendarAccessError('Google no longer accepts the connection');
   }
   if (!response.ok || !reply.access_token) {
-    throw new Error(`Google token request failed: ${response.status}`);
+    throw new GoogleRequestError(
+      `Google token request failed: ${response.status} ${reply.error ?? ''}`,
+      isTemporaryStatus(response.status, reply.error),
+    );
   }
   return reply;
 }
@@ -123,10 +147,26 @@ async function call(
   return response;
 }
 
-function check(response: Response, ...allowed: number[]) {
-  if (!response.ok && !allowed.includes(response.status)) {
-    throw new Error(`Google Calendar request failed: ${response.status}`);
+function isTemporaryStatus(status: number, reason = ''): boolean {
+  // Google also answers 403 when too many requests arrive.
+  return (
+    status === 429 || status >= 500 || /rate_?limit|quota_?exceeded/i.test(reason)
+  );
+}
+
+async function check(response: Response, ...allowed: number[]) {
+  if (response.ok || allowed.includes(response.status)) {
+    return;
   }
+  // Google names the cause, such as accessNotConfigured when the API is off.
+  const body = (await response.json().catch(() => null)) as {
+    error?: {errors?: {reason?: string}[]};
+  } | null;
+  const reason = body?.error?.errors?.[0]?.reason ?? 'no reason given';
+  throw new GoogleRequestError(
+    `Google Calendar request failed: ${response.status} ${reason}`,
+    isTemporaryStatus(response.status, reason),
+  );
 }
 
 export async function createCalendar(token: string): Promise<string> {
@@ -135,10 +175,11 @@ export async function createCalendar(token: string): Promise<string> {
     description: 'Reminders from your Priora board.',
     timeZone: REMINDER_TIMEZONE,
   });
-  check(response);
+  await check(response);
   return ((await response.json()) as {id: string}).id;
 }
 
+/** False when it was deleted, or belongs to another Google account. */
 export async function calendarExists(
   token: string,
   calendarId: string,
@@ -147,7 +188,14 @@ export async function calendarExists(
     token,
     `/${encodeURIComponent(calendarId)}/events?maxResults=1`,
   );
-  check(response, 403, 404, 410);
+  try {
+    await check(response, 404, 410);
+  } catch (error) {
+    if (response.status === 403 && !isTemporary(error)) {
+      return false;
+    }
+    throw error;
+  }
   return response.ok;
 }
 
@@ -157,51 +205,77 @@ export async function removeCalendar(token: string, calendarId: string) {
     `/${encodeURIComponent(calendarId)}`,
     'DELETE',
   );
-  check(response, 404, 410);
+  await check(response, 404, 410);
 }
 
 export async function listEvents(
   token: string,
   calendarId: string,
-  from: Date,
 ): Promise<CalendarEvent[]> {
-  const query = new URLSearchParams({
-    maxResults: '2500',
-    singleEvents: 'true',
-    timeMin: from.toISOString(),
-  });
   const response = await call(
     token,
-    `/${encodeURIComponent(calendarId)}/events?${query}`,
+    `/${encodeURIComponent(calendarId)}/events?maxResults=2500`,
   );
   if (response.status === 404) {
     throw new CalendarAccessError('The Priora calendar was removed');
   }
-  check(response);
+  await check(response);
+  type Time = {dateTime?: string};
   const {items = []} = (await response.json()) as {
-    items?: {id: string; start?: {dateTime?: string}}[];
+    items?: {id: string; start?: Time; end?: Time}[];
   };
   // An event changed to last all day has no time to remind at.
+  const time = (value?: Time) =>
+    value?.dateTime ? new Date(value.dateTime) : null;
   return items.map((item) => ({
     id: item.id,
-    start: item.start?.dateTime ? new Date(item.start.dateTime) : null,
+    start: time(item.start),
+    end: time(item.end),
   }));
 }
 
+/**
+ * Adds the event, or updates `existing`. An update leaves alone what the person
+ * set in Google Calendar: notes, place, colour, alerts and how long it lasts.
+ */
 export async function saveEvent(
   token: string,
   calendarId: string,
   task: {taskId: string; title: string; reminderAt: Date},
+  existing?: CalendarEvent,
 ) {
   const id = eventIdFor(task.taskId);
-  const end = new Date(task.reminderAt.getTime() + EVENT_MINUTES * 60_000);
+  const lasts =
+    existing?.start && existing.end
+      ? existing.end.getTime() - existing.start.getTime()
+      : EVENT_MINUTES * 60_000;
+  // An all-day event has a date, which has to go when it gets a time.
+  const at = (time: number) => ({
+    dateTime: new Date(time).toISOString(),
+    timeZone: REMINDER_TIMEZONE,
+    ...(existing ? {date: null} : {}),
+  });
+  const start = task.reminderAt.getTime();
+  const shown = {
+    summary: task.title,
+    start: at(start),
+    end: at(start + lasts),
+  };
+  const events = `/${encodeURIComponent(calendarId)}/events`;
+  if (existing) {
+    const changed = await call(token, `${events}/${id}`, 'PATCH', shown);
+    if (changed.status !== 404 && changed.status !== 410) {
+      await check(changed);
+      return;
+    }
+    // It was deleted a moment ago, so it is added again below.
+    return saveEvent(token, calendarId, task);
+  }
   const event = {
+    ...shown,
     id,
     status: 'confirmed',
-    summary: task.title,
     description: 'From your Priora board.',
-    start: {dateTime: task.reminderAt.toISOString(), timeZone: REMINDER_TIMEZONE},
-    end: {dateTime: end.toISOString(), timeZone: REMINDER_TIMEZONE},
     // A reminder should not mark the person as busy.
     transparency: 'transparent',
     reminders: {
@@ -209,18 +283,17 @@ export async function saveEvent(
       overrides: ALERT_MINUTES.map((minutes) => ({method: 'popup', minutes})),
     },
   };
-  const events = `/${encodeURIComponent(calendarId)}/events`;
   // Google keeps the id of a removed event, so an update also brings it back.
   const updated = await call(token, `${events}/${id}`, 'PUT', event);
   if (updated.status !== 404) {
-    check(updated);
+    await check(updated);
     return;
   }
   const created = await call(token, events, 'POST', event);
   if (created.status === 404) {
     throw new CalendarAccessError('The Priora calendar was removed');
   }
-  check(created);
+  await check(created);
 }
 
 export async function removeEvent(
@@ -233,5 +306,5 @@ export async function removeEvent(
     `/${encodeURIComponent(calendarId)}/events/${eventIdFor(taskId)}`,
     'DELETE',
   );
-  check(response, 404, 410);
+  await check(response, 404, 410);
 }

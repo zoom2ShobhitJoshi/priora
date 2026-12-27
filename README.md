@@ -120,9 +120,9 @@ For Google's branding check, use `/about` as the home page, `/privacy` as the pr
 
 Every push to `main` triggers a Vercel production deploy. PRs get preview URLs. GitHub Actions (`.github/workflows/ci.yml`) runs tests/typecheck on PR and `main`.
 
-### 4. Cron auth (optional)
+### 4. Cron auth
 
-Vercel Cron sends requests to `/api/cron/reminders`. If `CRON_SECRET` is set, authorize with `Authorization: Bearer <CRON_SECRET>`. Vercel’s built-in cron may not send that header by default on all setups — the in-app sweep covers interactive use.
+Vercel Cron sends requests to `/api/cron/reminders`. In production it refuses every request until `CRON_SECRET` is set. Vercel then sends it as `Authorization: Bearer <CRON_SECRET>`.
 
 ## Scripts
 

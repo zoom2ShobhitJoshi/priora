@@ -21,8 +21,12 @@ const SECTIONS: Array<[string, string]> = [
     'Your browser turns speech into text, and may use its maker’s service to do so. The text, with the titles of up to 60 of your tasks, may then be sent to Google Gemini to work out what you meant. Priora does not store recordings.',
   ],
   [
+    'Google Calendar',
+    'Only if you connect it in Settings. Priora then makes its own calendar in your Google account and sends it the titles and times of your open tasks that have reminders. It reads that calendar to notice reminders you moved, and cannot see your other calendars. It stores an encrypted key to that calendar, and the titles and times it last sent. Disconnecting in Settings removes the calendar and deletes what was stored for it. If Google no longer lets Priora in, you delete the calendar yourself in Google Calendar.',
+  ],
+  [
     'Services it relies on',
-    'Google handles sign-in, Neon stores the database, and Vercel runs the app and counts page visits.',
+    'Google handles sign-in, and your Priora calendar if you connect it. Neon stores the database. Vercel runs the app and counts page visits.',
   ],
   [
     'Deleting your data',
@@ -50,7 +54,7 @@ export default function PrivacyPage() {
         </section>
       ))}
       <p className="mt-10 text-sm text-[var(--muted)]">
-        Last updated 26 December 2026
+        Last updated 27 December 2026
       </p>
     </main>
   );
