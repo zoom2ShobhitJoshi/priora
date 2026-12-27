@@ -22,7 +22,7 @@ export function AppShell({
       <div className="min-h-screen">
         <ReminderSweep />
         <AppNav active={active} userLabel={userLabel} />
-        <main className="mx-auto max-w-6xl px-4 pt-10 pb-40">{children}</main>
+        <main className="mx-auto max-w-6xl pt-10 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(10rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">{children}</main>
         <AgentDock />
       </div>
     </NotificationLiveProvider>

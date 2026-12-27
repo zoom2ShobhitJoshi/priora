@@ -64,7 +64,7 @@ export default async function NotificationsPage() {
             return (
               <li
                 key={item.id}
-                className={`rounded-2xl p-5 ${
+                className={`rounded-2xl p-5 wrap-anywhere ${
                   unreadItem
                     ? 'bg-[var(--surface)] shadow-[inset_0_0_0_2px_var(--accent)]'
                     : 'bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--line)]'

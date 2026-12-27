@@ -196,3 +196,12 @@
     transition: none !important;
   }
 }
+
+/* An iPhone zooms the page into any field with smaller text, and stays there. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

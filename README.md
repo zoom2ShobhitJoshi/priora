@@ -17,6 +17,7 @@ A personal priority board. Type or say a task, rank it, and see what is due next
 - **History:** completed tasks and tasks marked not required.
 - **Ask Priora:** find a task, or get a summary of the board or of completed work.
 - **Light and dark mode**, on desktop and phone.
+- **Install on your phone:** add the website to an iPhone or Android home screen and use it like an app. The steps are at `/install`.
 
 Times are in Indian Standard Time, and reminders default to 9:30 AM. Each signed-in user sees only their own tasks.
 
@@ -133,5 +134,7 @@ Vercel Cron sends requests to `/api/cron/reminders`. If `CRON_SECRET` is set, au
 ### When voice does not work
 
 The microphone closes by itself after 10 seconds if nothing is said, 3 seconds after someone stops talking, or 60 seconds at most. At the 60-second limit nothing is added; on the board and in the assistant, the text stays in the box.
+
+An iPhone may refuse voice when Priora is opened from its Home Screen icon. Priora then suggests the microphone on the iPhone keyboard.
 
 Each microphone failure is saved in the `SpeechFailure` table with its reason, the screen, the browser and whether Priora was opened from a Home Screen icon. What was said is never saved. Entries are removed after 90 days, the next time that person's microphone fails.

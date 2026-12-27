@@ -15,7 +15,7 @@ const FEATURES: Array<[string, string]> = [
 export default function AboutPage() {
   return (
     <main>
-      <header className="on-hero px-5 py-16">
+      <header className="on-hero px-5 pt-[calc(4rem+env(safe-area-inset-top))] pb-16">
         <div className="mx-auto max-w-4xl">
           <Logo />
           <h1 className="mt-6 max-w-[11ch] text-[clamp(40px,7vw,76px)] leading-none tracking-[-.05em]">
