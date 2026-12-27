@@ -41,10 +41,16 @@ describe('speechFailureMessage', () => {
     );
   });
 
-  it('sends a Home Screen app to Safari', () => {
+  it('offers the keyboard microphone or Safari to a Home Screen app', () => {
     const device = {...iphone, homeScreen: true};
-    expect(speechFailureMessage('service-blocked', device)).toContain('Safari');
-    expect(speechFailureMessage('did-not-start', device)).toContain('Safari');
+    for (const reason of [
+      'unsupported',
+      'service-blocked',
+      'did-not-start',
+    ] as const) {
+      expect(speechFailureMessage(reason, device)).toContain('keyboard');
+      expect(speechFailureMessage(reason, device)).toContain('Safari');
+    }
   });
 
   it('has a message for every reason', () => {

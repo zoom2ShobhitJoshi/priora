@@ -33,7 +33,12 @@ const SECTIONS: Array<[string, string]> = [
 /** Public, because Google links to it before anybody signs in. */
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-2xl px-5 py-14">
+    <main className="mx-auto max-w-2xl px-5 pt-[calc(3.5rem+env(safe-area-inset-top))] pb-14">
+      {/* Behind the iPhone's white clock. It has no height on a computer. */}
+      <div
+        aria-hidden
+        className="on-hero fixed inset-x-0 top-0 h-[env(safe-area-inset-top)]"
+      />
       <Link href="/about" className="font-bold">
         Priora
       </Link>

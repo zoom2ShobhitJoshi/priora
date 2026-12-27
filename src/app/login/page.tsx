@@ -11,7 +11,7 @@ export default async function LoginPage() {
   }
 
   return (
-    <div className="on-hero flex min-h-screen flex-col">
+    <div className="on-hero flex min-h-dvh flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-5 py-16">
         <Logo />
         <h1 className="mt-6 max-w-[11ch] text-[clamp(44px,8.2vw,104px)] leading-[.96] tracking-[-.055em]">
@@ -88,6 +88,8 @@ export default async function LoginPage() {
           ) : null}
 
           <p className="text-sm text-[var(--muted)]">
+            <Link href="/install" className="underline">Install on your phone</Link>
+            {' · '}
             <Link href="/about" className="underline">About</Link>
             {' · '}
             <Link href="/privacy" className="underline">Privacy policy</Link>

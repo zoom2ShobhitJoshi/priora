@@ -51,12 +51,12 @@ export function AgentDock() {
   return (
     <div
       ref={rootRef}
-      className="fixed right-4 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 md:bottom-4 flex flex-col items-end"
+      className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 md:bottom-[max(1rem,env(safe-area-inset-bottom))] flex flex-col items-end"
     >
       {open ? (
         <section
           aria-label="Agent"
-          className="grow-from-button mb-3 flex h-[min(34rem,calc(100vh-14rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl bg-[var(--surface)] shadow-[0_18px_50px_#0005,0_0_0_1px_var(--line)]"
+          className="grow-from-button mb-3 flex h-[min(34rem,calc(100dvh-14rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl bg-[var(--surface)] shadow-[0_18px_50px_#0005,0_0_0_1px_var(--line)]"
         >
           <header className="flex items-center justify-between px-4 pt-4 pb-1">
             <div className="flex items-center gap-2">

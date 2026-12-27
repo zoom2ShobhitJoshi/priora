@@ -11,8 +11,8 @@ type AppNavProps = {
 
 export function AppNav({active, userLabel}: AppNavProps) {
   return (
-    <header className="on-hero sticky top-0 z-30">
-      <div className="mx-auto flex min-h-[68px] max-w-6xl items-center gap-3 px-4">
+    <header className="on-hero sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex min-h-[68px] max-w-6xl items-center gap-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
         <Link href="/board" className="mr-auto text-xl font-bold">
           Priora
         </Link>

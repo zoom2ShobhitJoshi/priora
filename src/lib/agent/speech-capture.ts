@@ -78,12 +78,19 @@ export function speechFailureReason(
   }
 }
 
+/** An iPhone may refuse voice to Home Screen apps, but its keyboard still has it. */
+const HOME_SCREEN_VOICE =
+  'The iPhone did not allow voice here. Tap the text box and use the microphone on the keyboard, or open Priora in Safari.';
+
 export function speechFailureMessage(
   reason: SpeechFailureReason,
   device: SpeechDevice,
 ): string {
   switch (reason) {
     case 'unsupported':
+      if (device.iphone && device.homeScreen) {
+        return HOME_SCREEN_VOICE;
+      }
       if (device.iphone) {
         return 'Voice does not work in this browser. Open Priora in Safari, or type instead.';
       }
@@ -95,7 +102,7 @@ export function speechFailureMessage(
       return 'The microphone is blocked. Allow it for this site in your browser settings, then tap the microphone again.';
     case 'service-blocked':
       if (device.iphone && device.homeScreen) {
-        return 'Voice may not work from the Home Screen icon. Open Priora in Safari and check that Siri is on.';
+        return HOME_SCREEN_VOICE;
       }
       if (device.iphone) {
         return 'Voice needs Siri. Turn on Siri in the Settings app, then tap the microphone again.';
@@ -109,7 +116,7 @@ export function speechFailureMessage(
       return 'Nothing was heard. Tap the microphone and speak a little closer.';
     case 'did-not-start':
       if (device.iphone && device.homeScreen) {
-        return 'The microphone did not start. Open Priora in Safari and try there.';
+        return HOME_SCREEN_VOICE;
       }
       return 'The microphone did not start. If you are asked to allow it, choose Allow, then tap the microphone again.';
     case 'too-long':

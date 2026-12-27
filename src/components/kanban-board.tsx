@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useTransition,
   type ReactNode,
 } from 'react';
 import {useRouter} from 'next/navigation';
@@ -33,6 +32,7 @@ import {
   deleteTaskAction,
   moveTaskAction,
 } from '@/app/actions/tasks';
+import {TASK_ACTION_FAILED, useTaskAction} from '@/components/use-task-action';
 import {useAutoClear} from '@/components/use-auto-clear';
 import {useSpeechInput} from '@/components/use-speech-input';
 import {VoiceWave} from '@/components/voice-wave';
@@ -80,7 +80,7 @@ export function KanbanBoard({tasks}: KanbanBoardProps) {
   const [filter, setFilter] = useState<BoardFilter>(DEFAULT_BOARD_FILTER);
   const [filterReady, setFilterReady] = useState(false);
   const [dndReady, setDndReady] = useState(false);
-  const [, startTransition] = useTransition();
+  const {failed, run} = useTaskAction();
   const sensors = useSensors(
     useSensor(PointerSensor, {activationConstraint: {distance: 6}}),
   );
@@ -89,6 +89,7 @@ export function KanbanBoard({tasks}: KanbanBoardProps) {
     try {
       const raw = window.localStorage.getItem(FILTER_STORAGE_KEY);
       if (raw) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- storage is readable only after the first render
         setFilter(parseBoardFilter(JSON.parse(raw)));
       }
     } catch {
@@ -185,9 +186,7 @@ export function KanbanBoard({tasks}: KanbanBoardProps) {
       );
     }
 
-    startTransition(() => {
-      void moveTaskAction(taskId, nextStatus, nextRank);
-    });
+    void run(() => moveTaskAction(taskId, nextStatus, nextRank));
   }
 
   return (
@@ -198,6 +197,11 @@ export function KanbanBoard({tasks}: KanbanBoardProps) {
         totalHidden={totalHidden}
         onChange={setFilter}
       />
+      {failed ? (
+        <p role="alert" className="text-sm text-[var(--danger)]">
+          {TASK_ACTION_FAILED}
+        </p>
+      ) : null}
       {dndReady ? (
         <DndContext
           id="priora-board"
@@ -226,7 +230,7 @@ export function KanbanBoard({tasks}: KanbanBoardProps) {
           <DragOverlay>
             {activeTask ? (
               <div className="rotate-2 rounded-xl bg-[var(--surface)] p-3 shadow-[0_18px_50px_#0004,0_0_0_1px_var(--line)]">
-                <p className="font-semibold">{activeTask.title}</p>
+                <p className="font-semibold wrap-anywhere">{activeTask.title}</p>
               </div>
             ) : null}
           </DragOverlay>
@@ -532,6 +536,8 @@ function AddButton({pending}: {pending: boolean}) {
   );
 }
 
+const NOT_SENT = 'That did not go through. Try again.';
+
 type CaptureNotice =
   | {kind: 'text'; text: string}
   | {kind: 'undo'; text: string; taskId: string}
@@ -585,7 +591,7 @@ function AddTaskForm({onLand}: {onLand: (taskId: string) => void}) {
           : parseTaskFormDictation(text, new Date());
       await saveDictation(draft);
     } catch {
-      setNotice({kind: 'text', text: 'That did not go through. Try again.'});
+      setNotice({kind: 'text', text: NOT_SENT});
     } finally {
       busy.current = false;
       setPending(false);
@@ -706,6 +712,8 @@ function AddTaskForm({onLand}: {onLand: (taskId: string) => void}) {
         (warning) => warning !== 'missing_ampm',
       ),
     });
+    } catch {
+      setNotice({kind: 'text', text: NOT_SENT});
     } finally {
       busy.current = false;
       setPending(false);
@@ -770,7 +778,7 @@ function AddTaskForm({onLand}: {onLand: (taskId: string) => void}) {
           {...noticeHold}
           className="mt-2 flex flex-wrap items-center gap-2 px-4 text-sm text-[var(--ink)]"
         >
-          <p className="whitespace-pre-wrap">
+          <p className="wrap-anywhere whitespace-pre-wrap">
             {notice.kind === 'text' || notice.kind === 'undo'
               ? notice.text
               : 'Choose am or pm.'}
@@ -781,10 +789,13 @@ function AddTaskForm({onLand}: {onLand: (taskId: string) => void}) {
               size="sm"
               variant="outline"
               onClick={() => {
-                void deleteTaskAction(notice.taskId).then(() => {
-                  setNotice(null);
-                  router.refresh();
-                });
+                deleteTaskAction(notice.taskId).then(
+                  () => {
+                    setNotice(null);
+                    router.refresh();
+                  },
+                  () => setNotice({kind: 'text', text: NOT_SENT}),
+                );
               }}
             >
               Undo

@@ -9,12 +9,21 @@ const body = Hanken_Grotesk({
   subsets: ['latin'],
 });
 
-export const viewport: Viewport = {themeColor: '#06291f'};
+export const viewport: Viewport = {
+  themeColor: '#06291f',
+  // Pages run under the iPhone's clock and home bar, and make room for them.
+  viewportFit: 'cover',
+};
 
 export const metadata: Metadata = {
   title: 'Priora — Priority Board',
   description:
     'Personal kanban for priorities with IST reminders and a notifications inbox.',
+  appleWebApp: {
+    capable: true,
+    title: 'Priora',
+    statusBarStyle: 'black-translucent',
+  },
 };
 
 export default function RootLayout({children}: LayoutProps<'/'>) {
