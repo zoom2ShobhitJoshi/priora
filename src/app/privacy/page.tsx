@@ -22,7 +22,7 @@ const SECTIONS: Array<[string, string]> = [
   ],
   [
     'Google Calendar',
-    'Only if you connect it in Settings. Priora then makes its own calendar in your Google account and sends it the titles and times of your open tasks that have reminders. It reads that calendar to notice reminders you moved, and cannot see your other calendars. It stores an encrypted key to that calendar, and the titles and times it last sent. Disconnecting in Settings removes the calendar and deletes what was stored for it. If Google no longer lets Priora in, you delete the calendar yourself in Google Calendar.',
+    'Only if you connect it in Settings. Priora then makes its own calendar in your Google account and sends it the titles and times of your open tasks that have reminders. It reads that calendar to notice reminders you moved, and cannot see your other calendars. It stores an encrypted key to that calendar, the titles and times it last sent, and the reason when something fails. Disconnecting in Settings removes the calendar and deletes the key, titles and times. To also take Priora off your Google Account’s list of connected apps, remove it there. If Google no longer lets Priora in, you delete the calendar yourself in Google Calendar.',
   ],
   [
     'Services it relies on',

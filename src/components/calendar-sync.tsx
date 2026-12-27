@@ -2,6 +2,7 @@
 
 import {useRouter} from 'next/navigation';
 import {useEffect, useEffectEvent, useState} from 'react';
+import {useAutoClear} from '@/components/use-auto-clear';
 import type {SyncResult} from '@/lib/calendar/sync';
 
 /** Sends what Google missed. It asks Google nothing when the two match. */
@@ -13,11 +14,16 @@ const PULL_MS = 5 * 60_000;
 let lastRun = 0;
 let lastPull = 0;
 let lastStatus: SyncResult['status'] = 'off';
+/** Shown once for each time it falls behind, not after every try. */
+let lateShown = false;
+const LATE_MS = 5_000;
 
 /** Brings in events moved in Google Calendar and says when alerts will not come. */
 export function CalendarSync({hideReconnect}: {hideReconnect: boolean}) {
   const router = useRouter();
   const [status, setStatus] = useState(lastStatus);
+  const [late, setLate] = useState(false);
+  const hold = useAutoClear(late || null, LATE_MS, () => setLate(false));
 
   const run = useEffectEvent(async () => {
     const now = Date.now();
@@ -40,11 +46,29 @@ export function CalendarSync({hideReconnect}: {hideReconnect: boolean}) {
         lastStatus = result.status;
         setStatus(result.status);
       }
+      if (result.status === 'late' && !lateShown) {
+        lateShown = true;
+        setLate(true);
+      } else if (result.status === 'on' || result.status === 'off') {
+        lateShown = false;
+        setLate(false);
+      }
+      if (
+        pull &&
+        !result.pulled &&
+        (result.status === 'late' || result.status === 'busy')
+      ) {
+        // Nothing was looked for, so ask again with the next run.
+        lastPull = 0;
+      }
       if (result.boardChanged) {
         router.refresh();
       }
     } catch {
       // Offline or signed out. The next run tries again.
+      if (pull) {
+        lastPull = 0;
+      }
     }
   });
 
@@ -59,9 +83,13 @@ export function CalendarSync({hideReconnect}: {hideReconnect: boolean}) {
     };
   }, []);
 
-  if (status === 'late') {
+  if (late) {
     return (
-      <p role="status" className="mb-6 text-sm text-[var(--muted)]">
+      <p
+        role="status"
+        className="mb-6 text-sm text-[var(--muted)]"
+        {...hold}
+      >
         Google Calendar is not up to date yet. Priora will keep trying.
       </p>
     );

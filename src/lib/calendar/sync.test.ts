@@ -1,10 +1,12 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {eventIdFor} from './plan';
 import {
+  checkForMoves,
   connectCalendar,
   disconnectCalendar,
   syncAllCalendars,
   syncCalendar,
+  withDeletedEvents,
 } from './sync';
 
 type Row = Record<string, unknown>;
@@ -26,7 +28,7 @@ const db = vi.hoisted(() => {
       }
       return have === (value(want) ?? null);
     });
-  const table = (key: string) => {
+  const table = (key: string, defaults: Row = {}) => {
     const rows: Row[] = [];
     const find = (where: Row = {}) => rows.filter((row) => matches(row, where));
     return {
@@ -48,17 +50,29 @@ const db = vi.hoisted(() => {
         return {count: hit.length};
       },
       upsert: async (input: {where: Row; create: Row; update: Row}) => {
-        const [row] = find({[key]: input.where[key]});
+        const id = input.where[key];
+        const [row] = find(
+          id && typeof id === 'object' ? (id as Row) : {[key]: id},
+        );
         if (row) Object.assign(row, input.update);
-        else rows.push({needsReconnect: false, syncAgain: false, ...input.create});
+        else rows.push({...defaults, ...input.create});
       },
     };
   };
-  return {
+  const tables = {
     task: table('id'),
-    calendarConnection: table('userId'),
-    calendarLink: table('taskId'),
-    $transaction: (all: Promise<unknown>[]) => Promise.all(all),
+    calendarConnection: table('userId', {
+      needsReconnect: false,
+      syncAgain: false,
+    }),
+    calendarLink: table('taskId', {eventDeleted: false, refusedAt: null}),
+    calendarFailure: table('userId_reason'),
+  };
+  return {
+    ...tables,
+    $transaction: (
+      work: Promise<unknown>[] | ((tx: typeof tables) => Promise<unknown>),
+    ) => (Array.isArray(work) ? Promise.all(work) : work(tables)),
   };
 });
 vi.mock('@/lib/db', () => ({prisma: db}));
@@ -89,7 +103,6 @@ async function fakeFetch(input: string, init: RequestInit = {}) {
     const token = new URLSearchParams(body).get('refresh_token');
     return reply(200, {access_token: token});
   }
-  if (url.pathname === '/revoke') return reply(200);
   const account = String(
     (init.headers as Record<string, string>).authorization,
   ).slice('Bearer '.length);
@@ -127,7 +140,14 @@ const at = (hour: number) => new Date(Date.UTC(2026, 11, 28, hour));
 const tokens = (account = 'me') => ({accessToken: account, refreshToken: account});
 
 function addTask(id: string, hour: number, userId = 'u1') {
-  const task = {id, userId, title: id, status: 'TODO', reminderAt: at(hour)};
+  const task = {
+    id,
+    userId,
+    title: id,
+    status: 'TODO',
+    reminderAt: at(hour),
+    updatedAt: new Date(),
+  };
   db.task.rows.push(task);
   return task as Row & typeof task;
 }
@@ -145,9 +165,12 @@ beforeEach(() => {
   vi.stubEnv('AUTH_SECRET', 'test-secret');
   vi.stubGlobal('fetch', vi.fn(fakeFetch));
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  [db.task, db.calendarConnection, db.calendarLink].forEach(
-    (table) => (table.rows.length = 0),
-  );
+  [
+    db.task,
+    db.calendarConnection,
+    db.calendarLink,
+    db.calendarFailure,
+  ].forEach((table) => (table.rows.length = 0));
   google.calendars.clear();
   google.answer = null;
   google.made = 0;
@@ -190,7 +213,10 @@ describe('syncCalendar', () => {
     await syncCalendar('u1');
     move('dentist', 7);
     task.title = 'Dentist, 2nd floor';
-    expect(await syncCalendar('u1')).toEqual({status: 'on', boardChanged: true});
+    expect(await syncCalendar('u1')).toMatchObject({
+      status: 'on',
+      boardChanged: true,
+    });
     expect(task.reminderAt).toEqual(at(7));
     expect(eventOf('dentist')).toMatchObject({
       summary: 'Dentist, 2nd floor',
@@ -266,6 +292,120 @@ describe('syncCalendar', () => {
     expect(eventOf('bank').summary).toBe('Call the bank');
   });
 
+  it('sends a task added during a run that then fails', async () => {
+    addTask('one', 4);
+    await connectCalendar('u1', tokens());
+    let added: Promise<unknown> | undefined;
+    google.answer = () => {
+      if (added) return null;
+      addTask('two', 5);
+      added = syncCalendar('u1', {retry: true});
+      return reply(503);
+    };
+    // The run from the page does not try again. The one after the change does.
+    expect((await syncCalendar('u1')).status).toBe('late');
+    await vi.advanceTimersByTimeAsync(10_000);
+    await added;
+    expect(events().size).toBe(2);
+  });
+
+  it('removes an event whose answer was lost when its task goes', async () => {
+    addTask('ghost', 4);
+    await connectCalendar('u1', tokens());
+    google.answer = (method, _path, body) => {
+      if (method !== 'POST' || !body.includes('"ghost"')) return null;
+      const event = JSON.parse(body);
+      events().set(event.id, event);
+      throw new DOMException('No answer', 'TimeoutError');
+    };
+    expect((await syncCalendar('u1')).status).toBe('late');
+    google.answer = null;
+    db.task.rows.length = 0;
+    await syncCalendar('u1');
+    expect(events().size).toBe(0);
+    expect(db.calendarLink.rows).toEqual([]);
+  });
+
+  it('reads every page before changing an event', async () => {
+    const task = addTask('dentist', 4);
+    await connectCalendar('u1', tokens());
+    await syncCalendar('u1');
+    move('dentist', 7);
+    Object.assign(eventOf('dentist'), {location: 'Clinic'});
+    let first = true;
+    google.answer = (method, path) => {
+      if (method !== 'GET' || !path.endsWith('/events') || !first) return null;
+      first = false;
+      return reply(200, {items: [], nextPageToken: 'next'});
+    };
+    task.title = 'Dentist, 2nd floor';
+    await syncCalendar('u1');
+    expect(task.reminderAt).toEqual(at(7));
+    expect(eventOf('dentist').location).toBe('Clinic');
+  });
+
+  it('does not keep sending an event Google refuses', async () => {
+    const task = addTask('bad', 4);
+    await connectCalendar('u1', tokens());
+    google.answer = (_method, _path, body) =>
+      body.includes('"bad"') ? refusal(400, 'invalid') : null;
+    await syncCalendar('u1');
+    vi.mocked(fetch).mockClear();
+    expect((await syncCalendar('u1')).status).toBe('late');
+    expect(fetch).not.toHaveBeenCalled();
+    expect(db.calendarFailure.rows).toMatchObject([
+      {userId: 'u1', reason: 'event: Google Calendar request failed: 400 invalid'},
+    ]);
+    vi.setSystemTime(Date.now() + 1000);
+    Object.assign(task, {title: 'good', updatedAt: new Date()});
+    expect((await syncCalendar('u1')).status).toBe('on');
+    expect(eventOf('bad').summary).toBe('good');
+  });
+
+  it('notes an event deleted in Google Calendar and leaves the task', async () => {
+    const task = addTask('gym', 4);
+    await connectCalendar('u1', tokens());
+    await syncCalendar('u1');
+    events().clear();
+    expect(await syncCalendar('u1', {pull: true})).toMatchObject({
+      status: 'on',
+      boardChanged: true,
+    });
+    expect(await withDeletedEvents('u1', [{id: 'gym'}])).toEqual([
+      {id: 'gym', eventDeleted: true},
+    ]);
+    expect(task.reminderAt).toEqual(at(4));
+    task.title = 'Gym with a friend';
+    await syncCalendar('u1');
+    expect(events().size).toBe(0);
+    task.reminderAt = at(6);
+    await syncCalendar('u1');
+    expect(eventOf('gym').start.dateTime).toBe(at(6).toISOString());
+    expect(await withDeletedEvents('u1', [{id: 'gym'}])).toEqual([
+      {id: 'gym', eventDeleted: false},
+    ]);
+  });
+
+  it('says whether it looked for moves', async () => {
+    addTask('bank', 4);
+    await connectCalendar('u1', tokens());
+    await syncCalendar('u1');
+    google.answer = () => reply(503);
+    expect((await syncCalendar('u1', {pull: true})).pulled).toBe(false);
+    google.answer = null;
+    expect((await syncCalendar('u1', {pull: true})).pulled).toBe(true);
+  });
+
+  it('does not say late when the tables are missing', async () => {
+    const missing = () => Promise.reject(new Error('no such table'));
+    vi.spyOn(db.calendarConnection, 'findUnique').mockImplementation(missing);
+    vi.spyOn(db.calendarLink, 'findMany').mockImplementation(missing);
+    expect((await syncCalendar('u1')).status).toBe('busy');
+    expect(await withDeletedEvents('u1', [{id: 'a'}])).toEqual([
+      {id: 'a', eventDeleted: false},
+    ]);
+  });
+
   it('asks to reconnect when access was taken away', async () => {
     addTask('bank', 4);
     await connectCalendar('u1', tokens());
@@ -275,7 +415,53 @@ describe('syncCalendar', () => {
   });
 });
 
+describe('checkForMoves', () => {
+  it('takes in a move before a due reminder fires', async () => {
+    const task = addTask('dentist', 4);
+    await connectCalendar('u1', tokens());
+    await syncCalendar('u1');
+    move('dentist', 7);
+    await checkForMoves('u1', ['dentist']);
+    expect(task.reminderAt).toEqual(at(7));
+  });
+
+  it('does not hold the reminder up when Google is slow', async () => {
+    addTask('dentist', 4);
+    await connectCalendar('u1', tokens());
+    await syncCalendar('u1');
+    vi.mocked(fetch).mockImplementation(() => new Promise(() => {}));
+    const done = vi.fn();
+    void checkForMoves('u1', ['dentist']).then(done);
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(done).toHaveBeenCalled();
+  });
+
+  it('asks Google nothing about a task it does not show', async () => {
+    addTask('plain', 4);
+    await checkForMoves('u1', ['plain']);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
 describe('connectCalendar', () => {
+  it('is not marked broken by a run on the old connection', async () => {
+    addTask('one', 4);
+    await connectCalendar('u1', tokens('first'));
+    let swapped = false;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (init?.method === 'PUT' && !swapped) {
+        swapped = true;
+        await disconnectCalendar('u1');
+        await connectCalendar('u1', tokens('second'));
+      }
+      return fakeFetch(String(url), init);
+    });
+    expect((await syncCalendar('u1')).status).toBe('busy');
+    expect(db.calendarConnection.rows[0].needsReconnect).toBe(false);
+    expect((await syncCalendar('u1')).status).toBe('on');
+    expect(eventOf('one')).toBeDefined();
+  });
+
   it('uses the same calendar again', async () => {
     await connectCalendar('u1', tokens());
     expect(await connectCalendar('u1', tokens())).toBe(true);
@@ -320,6 +506,16 @@ describe('disconnectCalendar', () => {
     expect(db.calendarConnection.rows).toEqual([]);
     expect(db.calendarLink.rows).toEqual([]);
     expect(db.task.rows).toHaveLength(1);
+  });
+
+  it('leaves access alone, as another account may use it', async () => {
+    await connectCalendar('u1', tokens());
+    await connectCalendar('u2', tokens());
+    await disconnectCalendar('u1');
+    const asked = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+    expect(asked.some((url) => url.includes('revoke'))).toBe(false);
+    addTask('two', 4, 'u2');
+    expect((await syncCalendar('u2')).status).toBe('on');
   });
 
   it('stays connected when Google does not answer', async () => {

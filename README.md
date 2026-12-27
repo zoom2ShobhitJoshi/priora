@@ -124,6 +124,10 @@ Every push to `main` triggers a Vercel production deploy. PRs get preview URLs. 
 
 Vercel Cron sends requests to `/api/cron/reminders`. In production it refuses every request until `CRON_SECRET` is set. Vercel then sends it as `Authorization: Bearer <CRON_SECRET>`.
 
+### 5. Is the calendar working?
+
+The `CalendarFailure` table holds each reason the calendar failed, with who, how often and when last. `CalendarConnection.syncedAt` is the last time a person's calendar matched their board. In the Vercel logs, search for `[calendar]`.
+
 ## Scripts
 
 | Command | What it does |

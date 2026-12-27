@@ -1,6 +1,7 @@
 import {auth} from '@/auth';
 import {AppShell} from '@/components/app-shell';
 import {KanbanBoard} from '@/components/kanban-board';
+import {withDeletedEvents} from '@/lib/calendar/sync';
 import {unreadNotificationCount} from '@/lib/notifications';
 import {listBoardTasks} from '@/lib/tasks';
 import {redirect} from 'next/navigation';
@@ -11,9 +12,10 @@ export default async function BoardPage() {
     redirect('/login');
   }
 
+  const userId = session.user.id;
   const [tasks, unread] = await Promise.all([
-    listBoardTasks(session.user.id),
-    unreadNotificationCount(session.user.id),
+    listBoardTasks(userId).then((list) => withDeletedEvents(userId, list)),
+    unreadNotificationCount(userId),
   ]);
 
   return (

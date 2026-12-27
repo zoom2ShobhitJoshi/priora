@@ -1,4 +1,5 @@
 import {after, NextResponse, type NextRequest} from 'next/server';
+import {recordCalendarFailure} from '@/lib/calendar/failures';
 import {CALENDAR_SCOPE, exchangeCode} from '@/lib/calendar/google';
 import {connectCalendar, syncCalendar} from '@/lib/calendar/sync';
 import {requireUserId} from '@/lib/session';
@@ -51,10 +52,7 @@ async function finish(request: NextRequest, userId: string): Promise<Outcome> {
     });
     return cleared ? 'connected' : 'replaced';
   } catch (error) {
-    console.error(
-      'Calendar was not connected',
-      error instanceof Error ? error.message : 'unknown',
-    );
+    await recordCalendarFailure(userId, 'connect', error);
     return 'failed';
   }
 }

@@ -40,16 +40,25 @@ export async function markAllNotificationsRead(userId: string) {
  */
 export async function processDueReminders(
   now: Date = new Date(),
-  options: {userId?: string} = {},
+  options: {
+    userId?: string;
+    /** Runs when something is due, and may still move its reminder. */
+    beforeFiring?: (taskIds: string[]) => Promise<unknown>;
+  } = {},
 ) {
-  const candidates = await prisma.task.findMany({
+  const query = {
     where: {
       ...(options.userId ? {userId: options.userId} : {}),
       reminderAt: {lte: now},
       reminderFiredAt: null,
       status: {in: ['TODO', 'IN_PROGRESS']},
     },
-  });
+  };
+  let candidates = await prisma.task.findMany(query);
+  if (options.beforeFiring && candidates.length > 0) {
+    await options.beforeFiring(candidates.map((task) => task.id));
+    candidates = await prisma.task.findMany(query);
+  }
 
   const due = selectDueReminderTasks(candidates, now);
   const alerts: ReminderAlert[] = [];
@@ -59,7 +68,11 @@ export async function processDueReminders(
     // Claim first so two sweeps racing on the same task fire it only once.
     const fired = await prisma.$transaction(async (tx) => {
       const claimed = await tx.task.updateMany({
-        where: {id: task.id, reminderFiredAt: null},
+        where: {
+          id: task.id,
+          reminderAt: task.reminderAt,
+          reminderFiredAt: null,
+        },
         data: {reminderFiredAt: now},
       });
       if (claimed.count === 0) {

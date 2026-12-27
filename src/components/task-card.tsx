@@ -38,6 +38,8 @@ export type BoardTask = {
   createdAt: Date | string;
   updatedAt: Date | string;
   completedAt: Date | string | null;
+  /** Its event was deleted in Google Calendar, so the phone stays silent. */
+  eventDeleted?: boolean;
 };
 
 type TaskCardProps = {
@@ -223,6 +225,12 @@ function TaskCardFrame({
               >
                 <Bell className="h-3 w-3" />
                 {reminderLabel}
+              </p>
+            ) : null}
+            {task.eventDeleted && reminderAt && !overdue ? (
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                Deleted in Google Calendar, so your phone will not alert you.
+                Change the time to add it back.
               </p>
             ) : null}
           </button>

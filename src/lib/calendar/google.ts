@@ -117,14 +117,6 @@ export async function accessTokenFrom(refreshToken: string): Promise<string> {
   return reply.access_token!;
 }
 
-export async function revokeToken(refreshToken: string): Promise<void> {
-  await fetch('https://oauth2.googleapis.com/revoke', {
-    method: 'POST',
-    body: new URLSearchParams({token: refreshToken}),
-    signal: AbortSignal.timeout(8_000),
-  });
-}
-
 async function call(
   token: string,
   path: string,
@@ -212,18 +204,31 @@ export async function listEvents(
   token: string,
   calendarId: string,
 ): Promise<CalendarEvent[]> {
-  const response = await call(
-    token,
-    `/${encodeURIComponent(calendarId)}/events?maxResults=2500`,
-  );
-  if (response.status === 404) {
-    throw new CalendarAccessError('The Priora calendar was removed');
-  }
-  await check(response);
   type Time = {dateTime?: string};
-  const {items = []} = (await response.json()) as {
+  type Page = {
     items?: {id: string; start?: Time; end?: Time}[];
+    nextPageToken?: string;
   };
+  const items: NonNullable<Page['items']> = [];
+  let pageToken: string | undefined;
+  // Google may end a page early, so only a missing token means the end.
+  do {
+    const query = new URLSearchParams({
+      maxResults: '2500',
+      ...(pageToken ? {pageToken} : {}),
+    });
+    const response = await call(
+      token,
+      `/${encodeURIComponent(calendarId)}/events?${query}`,
+    );
+    if (response.status === 404) {
+      throw new CalendarAccessError('The Priora calendar was removed');
+    }
+    await check(response);
+    const page = (await response.json()) as Page;
+    items.push(...(page.items ?? []));
+    pageToken = page.nextPageToken;
+  } while (pageToken);
   // An event changed to last all day has no time to remind at.
   const time = (value?: Time) =>
     value?.dateTime ? new Date(value.dateTime) : null;

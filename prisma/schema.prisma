@@ -20,6 +20,7 @@ model User {
   speechFailures SpeechFailure[]
   calendar       CalendarConnection?
   calendarLinks  CalendarLink[]
+  calendarFails  CalendarFailure[]
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 }
@@ -117,6 +118,8 @@ model CalendarConnection {
   /// One sync at a time: who holds it, and whether the board changed meanwhile.
   syncingUntil   DateTime?
   syncAgain      Boolean   @default(false)
+  /// When the calendar last matched the board.
+  syncedAt       DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -125,11 +128,29 @@ model CalendarConnection {
 /// What the calendar last showed for a task. It outlives a deleted task, so
 /// that the event can still be removed if Google was unavailable.
 model CalendarLink {
-  taskId     String   @id
-  userId     String
-  title      String
-  reminderAt DateTime
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskId       String    @id
+  userId       String
+  title        String
+  reminderAt   DateTime
+  /// False from before a save until Google confirms it. The event may exist.
+  sent         Boolean   @default(true)
+  /// The person deleted the event in Google Calendar.
+  eventDeleted Boolean   @default(false)
+  /// Google turned the change down, so it is not sent again straight away.
+  refusedAt    DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// Why the calendar did not work, one row for each person and reason.
+model CalendarFailure {
+  userId  String
+  reason  String
+  times   Int      @default(1)
+  firstAt DateTime @default(now())
+  lastAt  DateTime
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, reason])
 }
