@@ -52,11 +52,20 @@ describe('processDueReminders', () => {
   it('claims the reminder before creating its notification', async () => {
     const result = await processDueReminders(now, {userId: 'u1'});
     expect(db.updateMany).toHaveBeenCalledWith({
-      where: {id: 't1', reminderFiredAt: null},
+      where: {id: 't1', reminderAt: dueTask.reminderAt, reminderFiredAt: null},
       data: {reminderFiredAt: now},
     });
     expect(db.create).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({created: 1, alerts: [{body: 'Ship API'}]});
+  });
+
+  it('does not fire a reminder that was moved just before', async () => {
+    const beforeFiring = vi.fn(async () => {
+      db.findMany.mockResolvedValue([]);
+    });
+    const result = await processDueReminders(now, {userId: 'u1', beforeFiring});
+    expect(beforeFiring).toHaveBeenCalledWith(['t1']);
+    expect(result.created).toBe(0);
   });
 
   it('skips a reminder another sweep already claimed', async () => {

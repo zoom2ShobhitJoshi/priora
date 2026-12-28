@@ -1,6 +1,7 @@
 import {auth} from '@/auth';
 import {AppShell} from '@/components/app-shell';
 import {UpcomingList} from '@/components/upcoming-list';
+import {withDeletedEvents} from '@/lib/calendar/sync';
 import {unreadNotificationCount} from '@/lib/notifications';
 import {listUpcomingTasks} from '@/lib/tasks';
 import {groupUpcoming} from '@/lib/upcoming';
@@ -12,9 +13,10 @@ export default async function UpcomingPage() {
     redirect('/login');
   }
 
+  const userId = session.user.id;
   const [tasks, unread] = await Promise.all([
-    listUpcomingTasks(session.user.id),
-    unreadNotificationCount(session.user.id),
+    listUpcomingTasks(userId).then((list) => withDeletedEvents(userId, list)),
+    unreadNotificationCount(userId),
   ]);
   const groups = groupUpcoming(tasks, new Date());
 

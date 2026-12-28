@@ -14,6 +14,7 @@ A personal priority board. Type or say a task, rank it, and see what is due next
 - **Edit a task:** open a card to rename it, change its priority or reminder, or delete it by holding the button.
 - **Fix a title by voice:** say only the change, such as "change Monday to Friday" or "add the letter a to prior", and check it before saving.
 - **Notifications:** reminders arrive in an in-app inbox, with a chime while Priora is open.
+- **Google Calendar (optional):** connect it in Settings to get reminders on your phone while Priora is closed. Priora uses its own calendar and cannot see your other ones.
 - **History:** completed tasks and tasks marked not required.
 - **Ask Priora:** find a task, or get a summary of the board or of completed work.
 - **Light and dark mode**, on desktop and phone.
@@ -112,15 +113,20 @@ gh repo create priora --private --source=. --remote=origin --push
 4. Deploy — the build generates the Prisma client and runs `next build`. Apply schema changes separately with `npx prisma migrate deploy`
 5. Google Cloud → OAuth client → Authorized redirect URI:  
    `https://<your-project>.vercel.app/api/auth/callback/google`  
+   For Google Calendar, also add `https://<your-project>.vercel.app/api/calendar/callback`, enable the Google Calendar API and add the `https://www.googleapis.com/auth/calendar.app.created` scope  
    Origin: `https://<your-project>.vercel.app`
 
 For Google's branding check, use `/about` as the home page, `/privacy` as the privacy policy and `docs/logo/priora-name-google-120.png` as the logo. `public/google*.html` proves to Google who owns the address, so keep it.
 
 Every push to `main` triggers a Vercel production deploy. PRs get preview URLs. GitHub Actions (`.github/workflows/ci.yml`) runs tests/typecheck on PR and `main`.
 
-### 4. Cron auth (optional)
+### 4. Cron auth
 
-Vercel Cron sends requests to `/api/cron/reminders`. If `CRON_SECRET` is set, authorize with `Authorization: Bearer <CRON_SECRET>`. Vercel’s built-in cron may not send that header by default on all setups — the in-app sweep covers interactive use.
+Vercel Cron sends requests to `/api/cron/reminders`. In production it refuses every request until `CRON_SECRET` is set. Vercel then sends it as `Authorization: Bearer <CRON_SECRET>`.
+
+### 5. Is the calendar working?
+
+The `CalendarFailure` table holds each reason the calendar failed, with who, how often and when last. `CalendarConnection.syncedAt` is the last time a person's calendar matched their board. In the Vercel logs, search for `[calendar]`.
 
 ## Scripts
 

@@ -1,6 +1,7 @@
 'use server';
 
 import {revalidatePath} from 'next/cache';
+import {checkForMoves} from '@/lib/calendar/sync';
 import {
   markAllNotificationsRead,
   markNotificationRead,
@@ -27,7 +28,10 @@ export async function markAllNotificationsReadAction() {
 /** Called from the app shell so due reminders appear without waiting for cron. */
 export async function sweepRemindersAction() {
   const userId = await requireUserId();
-  const result = await processDueReminders(new Date(), {userId});
+  const result = await processDueReminders(new Date(), {
+    userId,
+    beforeFiring: (taskIds) => checkForMoves(userId, taskIds),
+  });
   revalidatePath('/notifications');
   revalidatePath('/');
   revalidatePath('/board');
