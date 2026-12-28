@@ -15,6 +15,7 @@ import {PriorityPicker} from '@/components/priority-picker';
 import {TASK_ACTION_FAILED, useTaskAction} from '@/components/use-task-action';
 import {ReminderForm} from '@/components/reminder-form';
 import {RenameForm} from '@/components/rename-form';
+import {useTimeZone} from '@/components/time-zone';
 import {Button} from '@/components/ui/button';
 import {TASK_STATUS, type TaskStatus} from '@/lib/constants';
 import {
@@ -23,7 +24,7 @@ import {
   parsePriority,
   type TaskPriority,
 } from '@/lib/priority';
-import {formatReminderIst, isOverdueOpenReminder} from '@/lib/reminder-time';
+import {formatReminder, isOverdueOpenReminder} from '@/lib/reminder-time';
 import {cn} from '@/lib/utils';
 
 export type BoardTask = {
@@ -52,7 +53,9 @@ type TaskCardProps = {
   dragEnabled?: boolean;
   /** The drag handle, or its placeholder before drag is ready. */
   showHandle?: boolean;
-  formatDate?: (date: Date) => string;
+  /** Set when dropping this card in a new place was not saved. */
+  moveFailed?: boolean;
+  formatDate?: (date: Date, zone: string) => string;
 };
 
 export function TaskCard({
@@ -62,6 +65,7 @@ export function TaskCard({
   landing = false,
   dragEnabled = true,
   showHandle = true,
+  moveFailed = false,
   formatDate,
 }: TaskCardProps) {
   if (!dragEnabled) {
@@ -88,6 +92,7 @@ export function TaskCard({
       expanded={expanded}
       onToggle={onToggle}
       landing={landing}
+      moveFailed={moveFailed}
     />
   );
 }
@@ -97,6 +102,7 @@ function SortableTaskCard({
   expanded,
   onToggle,
   landing,
+  moveFailed,
 }: TaskCardProps) {
   const {attributes, listeners, setNodeRef, transform, transition, isDragging} =
     useSortable({id: task.id, data: {status: task.status}});
@@ -115,6 +121,7 @@ function SortableTaskCard({
       style={style}
       isDragging={isDragging}
       landing={landing}
+      moveFailed={moveFailed}
       dragHandle={
         <button
           type="button"
@@ -140,7 +147,8 @@ function TaskCardFrame({
   style,
   isDragging = false,
   landing = false,
-  formatDate = formatReminderIst,
+  moveFailed = false,
+  formatDate = formatReminder,
 }: {
   task: BoardTask;
   expanded: boolean;
@@ -150,14 +158,16 @@ function TaskCardFrame({
   style?: CSSProperties;
   isDragging?: boolean;
   landing?: boolean;
-  formatDate?: (date: Date) => string;
+  moveFailed?: boolean;
+  formatDate?: (date: Date, zone: string) => string;
 }) {
+  const zone = useTimeZone();
   const [renaming, setRenaming] = useState(false);
   const renameButton = useRef<HTMLButtonElement>(null);
   const reminderAt = task.reminderAt ? new Date(task.reminderAt) : null;
   const overdue = isOverdueOpenReminder(reminderAt, task.status, new Date());
   const reminderLabel = reminderAt
-    ? `${overdue ? 'Overdue · ' : ''}${formatDate(reminderAt)}`
+    ? `${overdue ? 'Overdue · ' : ''}${formatDate(reminderAt, zone)}`
     : null;
   const priority = parsePriority(task.priority);
   const done = task.status === TASK_STATUS.COMPLETED;
@@ -181,7 +191,7 @@ function TaskCardFrame({
           aria-pressed={done}
           onClick={() => run(() => toggleDoneAction(task.id))}
           className={cn(
-            'mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] border-2 transition-colors',
+            'relative mt-0.5 inline-flex h-6 w-6 shrink-0 items-center after:absolute after:-inset-x-1.5 after:-inset-y-2.5 justify-center rounded-[7px] border-2 transition-colors',
             done
               ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--surface)]'
               : 'border-[var(--edge)] text-transparent hover:border-[var(--accent)]',
@@ -197,9 +207,14 @@ function TaskCardFrame({
           >
             <span
               aria-hidden
-              className="mb-1.5 block h-1.5 w-7 rounded-full"
-              style={{background: PRIORITY_COLOR[priority]}}
-            />
+              className="mb-1 flex items-center gap-1.5 text-xs text-[var(--muted)]"
+            >
+              <span
+                className="h-1.5 w-7 rounded-full"
+                style={{background: PRIORITY_COLOR[priority]}}
+              />
+              {PRIORITY_LABELS[priority]}
+            </span>
             <h3
               className={cn(
                 'leading-snug font-semibold text-[var(--ink)]',
@@ -287,7 +302,7 @@ function TaskCardFrame({
                 </Button>
                 <Button
                   size="sm"
-                  variant="ghost"
+                  variant="outline"
                   onClick={() => run(() => markNotRequiredAction(task.id))}
                 >
                   Not required
@@ -304,7 +319,7 @@ function TaskCardFrame({
               ) : null}
             </div>
           ) : null}
-          {failed ? (
+          {failed || moveFailed ? (
             <p role="alert" className="mt-2 text-xs text-[var(--danger)]">
               {TASK_ACTION_FAILED}
             </p>
@@ -330,7 +345,7 @@ function StatusMoveButton({
 }) {
   if (current === status) {
     return (
-      <span className="inline-flex h-8 items-center rounded-md bg-[var(--mint)] px-3 text-xs font-semibold text-[var(--on-mint)]">
+      <span className="inline-flex h-8 items-center rounded-md bg-[var(--mint)] px-3 whitespace-nowrap pointer-coarse:h-11 text-xs font-semibold text-[var(--on-mint)]">
         {label}
       </span>
     );

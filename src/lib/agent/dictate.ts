@@ -1,14 +1,11 @@
 import {formatInTimeZone} from 'date-fns-tz';
-import {REMINDER_TIMEZONE} from '@/lib/constants';
 import {
   PRIORITY_LABELS,
   TASK_PRIORITY,
   type TaskPriority,
 } from '@/lib/priority';
-import {
-  combineIstDateAndTime,
-  formatReminderIst,
-} from '@/lib/reminder-time';
+import {combineDateAndTime, formatReminder} from '@/lib/reminder-time';
+import {addDays, dayIn, weekdayOf, type Clock} from '@/lib/time-zone';
 
 export type DictatedTaskWarning =
   | 'missing_title'
@@ -99,7 +96,7 @@ const DATE_PATTERNS = [
 
 export function parseDictatedTask(
   sentence: string,
-  now: Date,
+  clock: Clock,
 ): DictatedTaskDraft | null {
   const message = stripSpeechFillers(
     normalizeSpokenTime(sentence.trim().replace(/\s+/g, ' ')),
@@ -145,7 +142,7 @@ export function parseDictatedTask(
     working = blankMatch(working, timeMatch);
   }
 
-  const ist = istNow(now);
+  const local = localNow(clock);
   const compareTime = reminderTime ?? (ambiguousTime ? '23:59' : '09:30');
   let reminderDate: string | null = null;
   let dateSkipped = skipped.count > 0 || labeled.dateSkipped;
@@ -155,9 +152,9 @@ export function parseDictatedTask(
   if (dateMatch) {
     const resolved = resolveDateMatch(
       dateMatch,
-      ist.date,
+      local.date,
       compareTime,
-      ist.time,
+      local.time,
     );
     if (resolved) {
       reminderDate = resolved;
@@ -235,15 +232,15 @@ export function splitSpeechCommand(text: string): {
 /** Add-form speech can omit the "add" prefix. The agent still requires it. */
 export function parseTaskFormDictation(
   sentence: string,
-  now: Date,
+  clock: Clock,
 ): DictatedTaskDraft | null {
   const message = sentence.trim().replace(/\s+/g, ' ');
   if (!message) {
     return null;
   }
   return (
-    parseDictatedTask(message, now) ??
-    parseDictatedTask(`add ${message}`, now)
+    parseDictatedTask(message, clock) ??
+    parseDictatedTask(`add ${message}`, clock)
   );
 }
 
@@ -258,7 +255,7 @@ export type SpokenSchedule = {
 /** Clock and calendar words from a move or reschedule phrase. */
 export function parseSpokenSchedule(
   phrase: string,
-  now: Date,
+  clock: Clock,
 ): SpokenSchedule {
   const source = prepareSpeech(phrase);
   const skipped = blankAll(source, SKIPPED_DATE);
@@ -276,7 +273,7 @@ export function parseSpokenSchedule(
     working = blankMatch(working, timeMatch);
   }
 
-  const ist = istNow(now);
+  const local = localNow(clock);
   const compareTime = reminderTime ?? (ambiguousTime ? '23:59' : '09:30');
   let reminderDate: string | null = null;
   let dateSkipped = skipped.count > 0;
@@ -284,9 +281,9 @@ export function parseSpokenSchedule(
   if (dateMatch) {
     const resolved = resolveDateMatch(
       dateMatch,
-      ist.date,
+      local.date,
       compareTime,
-      ist.time,
+      local.time,
     );
     if (resolved) {
       reminderDate = resolved;
@@ -318,7 +315,7 @@ export function parseSpokenSchedule(
   }
   if (!reminderDate && reminderTime) {
     reminderDate =
-      reminderTime > ist.time ? ist.date : addDays(ist.date, 1);
+      reminderTime > local.time ? local.date : addDays(local.date, 1);
   }
 
   return {
@@ -335,15 +332,15 @@ export function resolveAmbiguousSchedule(
   date: string | null,
   time: {hour: number; minute: number},
   ampm: 'am' | 'pm',
-  now: Date,
+  clock: Clock,
 ): {reminderDate: string; reminderTime: string} {
   const reminderTime = reminderTimeFromAmbiguous(time, ampm);
   if (date) {
     return {reminderDate: date, reminderTime};
   }
-  const ist = istNow(now);
+  const local = localNow(clock);
   const reminderDate =
-    reminderTime > ist.time ? ist.date : addDays(ist.date, 1);
+    reminderTime > local.time ? local.date : addDays(local.date, 1);
   return {reminderDate, reminderTime};
 }
 
@@ -353,13 +350,16 @@ export function prepareSpeech(sentence: string): string {
   );
 }
 
-export function formatDictatedTaskReply(draft: DictatedTaskDraft): string {
+export function formatDictatedTaskReply(
+  draft: DictatedTaskDraft,
+  zone: string,
+): string {
   const lines = [
     'Here is the card I heard. Nothing is saved yet.',
     `Title: ${draft.title || '(missing)'}`,
     `Notes: ${draft.notes || 'none'}`,
     `Priority: ${PRIORITY_LABELS[draft.priority]}`,
-    `Reminder: ${reminderLine(draft)}`,
+    `Reminder: ${reminderLine(draft, zone)}`,
   ];
   if (draft.warnings.includes('missing_title')) {
     lines.push('Add a title before saving.');
@@ -373,10 +373,11 @@ export function formatDictatedTaskReply(draft: DictatedTaskDraft): string {
   return lines.join('\n');
 }
 
-function reminderLine(draft: DictatedTaskDraft): string {
+function reminderLine(draft: DictatedTaskDraft, zone: string): string {
   if (draft.reminderDate && draft.reminderTime) {
-    return formatReminderIst(
-      combineIstDateAndTime(draft.reminderDate, draft.reminderTime),
+    return formatReminder(
+      combineDateAndTime(draft.reminderDate, draft.reminderTime, zone),
+      zone,
     );
   }
   if (draft.warnings.includes('missing_ampm')) {
@@ -454,10 +455,10 @@ function wordToPriority(word: string): TaskPriority {
   return TASK_PRIORITY.MEDIUM;
 }
 
-function istNow(now: Date): {date: string; time: string} {
+function localNow(clock: Clock): {date: string; time: string} {
   return {
-    date: formatInTimeZone(now, REMINDER_TIMEZONE, 'yyyy-MM-dd'),
-    time: formatInTimeZone(now, REMINDER_TIMEZONE, 'HH:mm'),
+    date: dayIn(clock),
+    time: formatInTimeZone(clock.now, clock.zone, 'HH:mm'),
   };
 }
 
@@ -581,18 +582,6 @@ function nextWeekday(
     delta = 7;
   }
   return addDays(today, delta);
-}
-
-function weekdayOf(iso: string): number {
-  const [year, month, day] = iso.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-}
-
-function addDays(iso: string, days: number): string {
-  const [year, month, day] = iso.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day + days))
-    .toISOString()
-    .slice(0, 10);
 }
 
 function isoDate(year: number, month: number, day: number): string | null {

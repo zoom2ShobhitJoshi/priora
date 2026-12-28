@@ -3,10 +3,9 @@
 import {clearReminderAction, setReminderAction} from '@/app/actions/tasks';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
-import {
-  toIstDateInputValue,
-  toIstTimeInputValue,
-} from '@/lib/reminder-time';
+import {useTimeZone} from '@/components/time-zone';
+import {toDateInputValue, toTimeInputValue} from '@/lib/reminder-time';
+import {zoneLabel} from '@/lib/time-zone';
 
 type ReminderFormProps = {
   taskId: string;
@@ -16,18 +15,19 @@ type ReminderFormProps = {
 };
 
 export function ReminderForm({taskId, reminderAt, run}: ReminderFormProps) {
+  const zone = useTimeZone();
   const existing = reminderAt ? new Date(reminderAt) : null;
-  const defaultDate = existing
-    ? toIstDateInputValue(existing)
-    : toIstDateInputValue();
-  const defaultTime = existing ? toIstTimeInputValue(existing) : '09:30';
+  const defaultDate = toDateInputValue(existing ?? new Date(), zone);
+  const defaultTime = existing ? toTimeInputValue(existing, zone) : '09:30';
 
   return (
     <div className="space-y-2 border-t border-[var(--line)] pt-3">
       <p className="text-xs font-semibold text-[var(--ink)]">
-        Reminder (IST)
+        Reminder ({zoneLabel(existing ?? new Date(), zone)})
       </p>
       <form
+        // The fields start again when the time zone changes.
+        key={zone}
         action={(data) => run(() => setReminderAction(data))}
         className="flex flex-wrap items-end gap-2"
       >
@@ -46,13 +46,13 @@ export function ReminderForm({taskId, reminderAt, run}: ReminderFormProps) {
       </form>
       {existing ? (
         <form action={() => run(() => clearReminderAction(taskId))}>
-          <Button type="submit" size="sm" variant="ghost">
+          <Button type="submit" size="sm" variant="outline">
             Clear reminder
           </Button>
         </form>
       ) : null}
       <p className="text-xs text-[var(--muted)]">
-        Default time is 9:30 AM IST. Fired reminders appear under Notifications.
+        Default time is 9:30 AM. Fired reminders appear under Notifications.
       </p>
     </div>
   );

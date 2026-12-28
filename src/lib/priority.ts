@@ -22,9 +22,9 @@ export const PRIORITY_LABELS: Record<TaskPriority, string> = {
 
 /** Marker colors for the three priorities, same in light and dark. */
 export const PRIORITY_COLOR: Record<TaskPriority, string> = {
-  HIGH: '#e0245e',
-  MEDIUM: '#ffb03a',
-  LOW: '#4aa3d8',
+  HIGH: 'var(--priority-high)',
+  MEDIUM: 'var(--priority-medium)',
+  LOW: 'var(--priority-low)',
 };
 
 export function parsePriority(raw: string | null | undefined): TaskPriority {

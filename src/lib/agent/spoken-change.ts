@@ -1,6 +1,6 @@
 import type {AgentIntent} from '@/lib/agent/intents';
 import {COLUMN_LABELS, TASK_STATUS, type TaskStatus} from '@/lib/constants';
-import {combineIstDateAndTime, formatReminderIst} from '@/lib/reminder-time';
+import {combineDateAndTime, formatReminder} from '@/lib/reminder-time';
 
 export type SpokenTask = {
   id: string;
@@ -119,6 +119,7 @@ const WORD_GAP = new Set([
 export function planSpokenChange(
   intent: Extract<AgentIntent, {type: 'move' | 'reschedule'}>,
   tasks: SpokenTask[],
+  zone: string,
   heard?: string,
 ): {text: string; change?: SpokenChangeDraft} {
   const matches = matchSpokenTasks(tasks, intent.query, heard);
@@ -137,7 +138,7 @@ export function planSpokenChange(
   if (intent.type === 'move') {
     return planMove(task, intent.status);
   }
-  return planReschedule(task, intent);
+  return planReschedule(task, intent, zone);
 }
 
 function planMove(
@@ -166,6 +167,7 @@ function planMove(
 function planReschedule(
   task: SpokenTask,
   intent: Extract<AgentIntent, {type: 'reschedule'}>,
+  zone: string,
 ): {text: string; change?: SpokenChangeDraft} {
   if (
     task.status === TASK_STATUS.COMPLETED ||
@@ -187,8 +189,9 @@ function planReschedule(
 
   const when =
     intent.reminderDate && intent.reminderTime
-      ? formatReminderIst(
-          combineIstDateAndTime(intent.reminderDate, intent.reminderTime),
+      ? formatReminder(
+          combineDateAndTime(intent.reminderDate, intent.reminderTime, zone),
+          zone,
         )
       : null;
   const needsAmpm = intent.warnings.includes('missing_ampm');
@@ -232,6 +235,7 @@ export function applyGeminiChoice(
     warnings?: Array<'missing_ampm' | 'skipped_date'>;
   },
   tasks: SpokenTask[],
+  zone: string,
   heard: string,
 ): {text: string; change?: SpokenChangeDraft} | null {
   const chosen = choice.taskId
@@ -252,6 +256,7 @@ export function applyGeminiChoice(
     return planSpokenChange(
       {type: 'move', query, status: choice.status},
       pool,
+      zone,
     );
   }
   return planSpokenChange(
@@ -264,6 +269,7 @@ export function applyGeminiChoice(
       warnings: choice.warnings ?? [],
     },
     pool,
+    zone,
     heard,
   );
 }

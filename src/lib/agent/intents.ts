@@ -5,6 +5,7 @@ import {
   prepareSpeech,
   type DictatedTaskDraft,
 } from '@/lib/agent/dictate';
+import type {Clock} from '@/lib/time-zone';
 
 export type CompletedPeriod = 'day' | 'week' | 'month';
 
@@ -30,19 +31,19 @@ const SEARCH_PREFIX =
 
 export function parseAgentIntent(
   raw: string,
-  now: Date = new Date(),
+  clock: Clock,
 ): AgentIntent {
   const message = normalizeCommand(raw.trim().replace(/\s+/g, ' '));
   if (!message) {
     return {type: 'unknown'};
   }
 
-  const draft = parseDictatedTask(message, now);
+  const draft = parseDictatedTask(message, clock);
   if (draft) {
     return {type: 'create', draft};
   }
 
-  const change = parseBoardChange(prepareSpeech(message), now);
+  const change = parseBoardChange(prepareSpeech(message), clock);
   if (change) {
     return change;
   }
@@ -115,11 +116,11 @@ const STATUS_PHRASE =
 
 function parseBoardChange(
   message: string,
-  now: Date,
+  clock: Clock,
 ): Extract<AgentIntent, {type: 'move' | 'reschedule'}> | null {
   return (
     parseMove(message) ??
-    parseReschedule(message, now) ??
+    parseReschedule(message, clock) ??
     parseLooseMove(message)
   );
 }
@@ -192,7 +193,7 @@ function parseMove(
 
 function parseReschedule(
   message: string,
-  now: Date,
+  clock: Clock,
 ): Extract<AgentIntent, {type: 'reschedule'}> | null {
   const patterns = [
     /^(?:set|change|update)\s+the\s+reminder\s+(?:for|on|of)\s+(.+)\s+(?:to|until|till)\s+(.+)$/i,
@@ -208,7 +209,7 @@ function parseReschedule(
     if (!query) {
       continue;
     }
-    const schedule = parseSpokenSchedule(match[2], now);
+    const schedule = parseSpokenSchedule(match[2], clock);
     if (!schedule.recognized) {
       continue;
     }
@@ -262,4 +263,4 @@ export const AGENT_HELP_TEXT = `I can answer questions about **your** Priora tas
 - **Monthly completed** — e.g. \`show monthly completed tasks\`
 - **Board summary** — e.g. \`board summary\`
 
-Completed reports are markdown you can copy and share. Times use **IST**.`;
+Completed reports are markdown you can copy and share. Times use the time zone in Settings.`;

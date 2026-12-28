@@ -6,6 +6,7 @@ const db = vi.hoisted(() => ({
   update: vi.fn(),
   queryRaw: vi.fn(),
   executeRaw: vi.fn(),
+  count: vi.fn(),
 }));
 
 vi.mock('@/lib/db', () => {
@@ -14,6 +15,7 @@ vi.mock('@/lib/db', () => {
       findFirst: db.findFirst,
       findMany: db.findMany,
       update: db.update,
+      count: db.count,
     },
     $queryRaw: db.queryRaw,
     $executeRaw: db.executeRaw,
@@ -26,7 +28,13 @@ vi.mock('@/lib/db', () => {
   };
 });
 
-import {moveTask, moveTaskToEnd, renameTask} from '@/lib/tasks';
+import {
+  listHistoryPage,
+  moveTask,
+  moveTaskToEnd,
+  parsePage,
+  renameTask,
+} from '@/lib/tasks';
 
 const finishedAt = new Date('2026-11-01T04:00:00.000Z');
 
@@ -118,5 +126,35 @@ describe('renameTask', () => {
       'Task not found',
     );
     expect(db.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('history pages', () => {
+  it('reads only the page that is asked for', async () => {
+    db.count.mockResolvedValue(60);
+    expect(await listHistoryPage('u1', 2)).toMatchObject({
+      page: 2,
+      pages: 3,
+      total: 60,
+    });
+    expect(db.findMany.mock.calls[0][0]).toMatchObject({
+      where: {userId: 'u1'},
+      skip: 25,
+      take: 25,
+    });
+  });
+
+  it('shows the last page when the one asked for is gone', async () => {
+    db.count.mockResolvedValue(25);
+    expect(await listHistoryPage('u1', 2)).toMatchObject({page: 1, pages: 1});
+    db.count.mockResolvedValue(0);
+    expect(await listHistoryPage('u1', 9)).toMatchObject({page: 1, pages: 1});
+  });
+
+  it('reads a page number from an address', () => {
+    expect(parsePage('3')).toBe(3);
+    for (const raw of [undefined, '0', '-1', '1.5', 'x', '99999999', ['2']]) {
+      expect(parsePage(raw)).toBe(1);
+    }
   });
 });

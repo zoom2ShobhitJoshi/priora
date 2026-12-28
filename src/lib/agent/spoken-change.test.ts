@@ -22,6 +22,8 @@ const done = {
   status: 'COMPLETED',
 };
 
+const ZONE = 'Asia/Kolkata';
+
 describe('matchSpokenTasks', () => {
   it('prefers one active card when a completed card has the same title', () => {
     expect(matchSpokenTasks([done, invoice], 'invoice')).toEqual([invoice]);
@@ -102,6 +104,7 @@ describe('planSpokenChange', () => {
         status: 'NOT_REQUIRED',
       },
       [already, named],
+      ZONE,
       'I do not need the mark one anymore',
     );
     expect(planned?.change).toMatchObject({
@@ -130,6 +133,7 @@ describe('planSpokenChange', () => {
         status: 'NOT_REQUIRED',
       },
       [already, named],
+      ZONE,
       heard,
     );
     expect(planned.change).toMatchObject({
@@ -139,12 +143,12 @@ describe('planSpokenChange', () => {
   });
 
   it('asks to confirm one move and does not change a card already there', () => {
-    expect(planSpokenChange(move, [invoice]).change).toMatchObject({
+    expect(planSpokenChange(move, [invoice], ZONE).change).toMatchObject({
       taskId: 'invoice',
       kind: 'move',
       status: 'IN_PROGRESS',
     });
-    expect(planSpokenChange(move, [invoice]).text).toContain(
+    expect(planSpokenChange(move, [invoice], ZONE).text).toContain(
       'Ship the invoice',
     );
 
@@ -153,13 +157,13 @@ describe('planSpokenChange', () => {
       query: 'invoice',
       status: 'IN_PROGRESS',
     };
-    expect(planSpokenChange(already, [review])).toEqual({
+    expect(planSpokenChange(already, [review], ZONE)).toEqual({
       text: '“Invoice review” is already in In Progress.',
     });
   });
 
   it('lists several matches and refuses a reminder on a finished card', () => {
-    const listed = planSpokenChange(move, [invoice, review]);
+    const listed = planSpokenChange(move, [invoice, review], ZONE);
     expect(listed.change).toBeUndefined();
     expect(listed.text).toContain('Ship the invoice');
     expect(listed.text).toContain('Invoice review');
@@ -172,7 +176,7 @@ describe('planSpokenChange', () => {
       ambiguousTime: null,
       warnings: [],
     };
-    expect(planSpokenChange(reschedule, [done])).toEqual({
+    expect(planSpokenChange(reschedule, [done], ZONE)).toEqual({
       text: '“Ship the invoice” is Completed, so it can’t take a new reminder.',
     });
   });
@@ -186,7 +190,7 @@ describe('planSpokenChange', () => {
       ambiguousTime: null,
       warnings: [],
     };
-    expect(planSpokenChange(ready, [invoice]).text).toContain(
+    expect(planSpokenChange(ready, [invoice], ZONE).text).toContain(
       '13 Nov 2026, 4:00 PM IST',
     );
 
@@ -198,7 +202,7 @@ describe('planSpokenChange', () => {
       ambiguousTime: {hour: 4, minute: 0},
       warnings: ['missing_ampm'],
     };
-    const planned = planSpokenChange(bare, [invoice]);
+    const planned = planSpokenChange(bare, [invoice], ZONE);
     expect(planned.change?.ambiguousTime).toEqual({hour: 4, minute: 0});
     expect(planned.text).toContain('Choose am or pm');
   });
@@ -212,13 +216,13 @@ describe('planSpokenChange', () => {
       ambiguousTime: null,
       warnings: ['skipped_date'],
     };
-    const planned = planSpokenChange(intent, [invoice]);
+    const planned = planSpokenChange(intent, [invoice], ZONE);
     expect(planned.change).toBeUndefined();
     expect(planned.text).toContain('could not read a date');
   });
 
   it('says when no card matches', () => {
-    expect(planSpokenChange(move, []).text).toBe(
+    expect(planSpokenChange(move, [], ZONE).text).toBe(
       'No card matched “invoice”.',
     );
   });

@@ -18,10 +18,17 @@ export const viewport: Viewport = {
 // Time for a task change to reach Google Calendar after the page has answered.
 export const maxDuration = 60;
 
+const APP_TITLE = 'Priora — Priority Board';
+
 export const metadata: Metadata = {
-  title: 'Priora — Priority Board',
+  // Shared links need a full address for the preview picture.
+  metadataBase: new URL('https://priora-one-rho.vercel.app'),
+  title: {default: APP_TITLE, template: '%s · Priora'},
   description:
-    'Personal kanban for priorities with IST reminders and a notifications inbox.',
+    'A personal board that keeps your tasks in order, shows what is due next and reminds you on time.',
+  // The app's address opens the sign-in page, whose own title says too little.
+  openGraph: {type: 'website', siteName: 'Priora', title: APP_TITLE},
+  twitter: {card: 'summary_large_image', title: APP_TITLE},
   appleWebApp: {
     capable: true,
     title: 'Priora',

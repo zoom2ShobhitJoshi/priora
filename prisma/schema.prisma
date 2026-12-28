@@ -13,6 +13,8 @@ model User {
   email          String?             @unique
   emailVerified  DateTime?
   image          String?
+  /// Such as "Europe/Paris". Null until a device has told it.
+  timeZone       String?
   accounts       Account[]
   sessions       Session[]
   tasks          Task[]
@@ -21,6 +23,7 @@ model User {
   calendar       CalendarConnection?
   calendarLinks  CalendarLink[]
   calendarFails  CalendarFailure[]
+  usage          Usage[]
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 }
@@ -76,6 +79,7 @@ model Task {
   notifications   Notification[]
 
   @@index([userId, status, rank])
+  @@index([userId, completedAt])
   @@index([reminderAt])
 }
 
@@ -153,4 +157,32 @@ model CalendarFailure {
   user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, reason])
+}
+
+/// How often a person did something that has a limit, one row for each window.
+model Usage {
+  userId      String
+  kind        String
+  windowStart DateTime
+  count       Int      @default(1)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, kind, windowStart])
+}
+
+/// Something that broke, one row for each different fault. Never holds who it
+/// happened to or what they typed.
+model ErrorReport {
+  id      String   @id
+  /// "server" or "browser".
+  source  String
+  name    String
+  message String?
+  /// The page or route, without its query.
+  place   String
+  times   Int      @default(1)
+  firstAt DateTime @default(now())
+  lastAt  DateTime
+
+  @@index([lastAt])
 }

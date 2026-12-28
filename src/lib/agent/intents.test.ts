@@ -1,45 +1,48 @@
 import {describe, expect, it} from 'vitest';
 import {parseAgentIntent} from '@/lib/agent/intents';
 
-const NOW = new Date('2026-11-10T04:30:00.000Z');
+const NOW = {
+  now: new Date('2026-11-10T04:30:00.000Z'),
+  zone: 'Asia/Kolkata',
+};
 
 describe('parseAgentIntent', () => {
   it('detects daily completed reports', () => {
-    expect(parseAgentIntent('daily completed tasks')).toEqual({
+    expect(parseAgentIntent('daily completed tasks', NOW)).toEqual({
       type: 'completed',
       period: 'day',
     });
-    expect(parseAgentIntent('What did I finish today?')).toEqual({
+    expect(parseAgentIntent('What did I finish today?', NOW)).toEqual({
       type: 'completed',
       period: 'day',
     });
   });
 
   it('detects weekly and monthly completed reports', () => {
-    expect(parseAgentIntent('weekly completed list for my CEO')).toEqual({
+    expect(parseAgentIntent('weekly completed list for my CEO', NOW)).toEqual({
       type: 'completed',
       period: 'week',
     });
-    expect(parseAgentIntent('show monthly completed tasks')).toEqual({
+    expect(parseAgentIntent('show monthly completed tasks', NOW)).toEqual({
       type: 'completed',
       period: 'month',
     });
   });
 
   it('extracts a search query for finding a task', () => {
-    expect(parseAgentIntent('find task Ship reminder flow')).toEqual({
+    expect(parseAgentIntent('find task Ship reminder flow', NOW)).toEqual({
       type: 'search',
       query: 'Ship reminder flow',
     });
-    expect(parseAgentIntent('where is payroll review')).toEqual({
+    expect(parseAgentIntent('where is payroll review', NOW)).toEqual({
       type: 'search',
       query: 'payroll review',
     });
   });
 
   it('detects board summary and help', () => {
-    expect(parseAgentIntent('board summary')).toEqual({type: 'board_summary'});
-    expect(parseAgentIntent('what can you do?')).toEqual({type: 'help'});
+    expect(parseAgentIntent('board summary', NOW)).toEqual({type: 'board_summary'});
+    expect(parseAgentIntent('what can you do?', NOW)).toEqual({type: 'help'});
   });
 
   it('treats an add sentence as a task even when it says finish', () => {
@@ -50,8 +53,8 @@ describe('parseAgentIntent', () => {
   });
 
   it('returns unknown for empty or unrelated input', () => {
-    expect(parseAgentIntent('')).toEqual({type: 'unknown'});
-    expect(parseAgentIntent('tell me a joke')).toEqual({type: 'unknown'});
+    expect(parseAgentIntent('', NOW)).toEqual({type: 'unknown'});
+    expect(parseAgentIntent('tell me a joke', NOW)).toEqual({type: 'unknown'});
   });
 
   it('moves a card into a column', () => {

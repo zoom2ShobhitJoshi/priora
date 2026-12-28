@@ -1,57 +1,57 @@
 import {describe, expect, it} from 'vitest';
 import {TASK_STATUS} from '@/lib/constants';
 import {
-  combineIstDateAndTime,
-  defaultReminderAtForDate,
-  formatReminderIst,
+  combineDateAndTime,
+  formatReminder,
   isDueReminder,
   isOverdueOpenReminder,
   optionalReminderAt,
-  reminderAtFromIstParts,
+  toDateInputValue,
+  toTimeInputValue,
 } from '@/lib/reminder-time';
 
-describe('reminderAtFromIstParts', () => {
-  it('defaults to 9:30 AM IST', () => {
-    const at = reminderAtFromIstParts(2026, 11, 1);
-    // 09:30 IST = 04:00 UTC
-    expect(at.toISOString()).toBe('2026-11-01T04:00:00.000Z');
+const INDIA = 'Asia/Kolkata';
+const NEW_YORK = 'America/New_York';
+
+describe('combineDateAndTime', () => {
+  it('reads the time on the clocks of that time zone', () => {
+    const iso = (zone: string, date = '2026-11-02') =>
+      combineDateAndTime(date, '09:30', zone).toISOString();
+    expect(iso(INDIA)).toBe('2026-11-02T04:00:00.000Z');
+    expect(iso(NEW_YORK)).toBe('2026-11-02T14:30:00.000Z');
+    // Daylight saving still applies there two days earlier.
+    expect(iso(NEW_YORK, '2026-10-31')).toBe('2026-10-31T13:30:00.000Z');
   });
 
-  it('accepts a custom IST time', () => {
-    const at = reminderAtFromIstParts(2026, 11, 1, 14, 15);
-    // 14:15 IST = 08:45 UTC
-    expect(at.toISOString()).toBe('2026-11-01T08:45:00.000Z');
+  it('gives a real moment for a time the clocks skip', () => {
+    // New York goes from 2:00 straight to 3:00 on 8 March 2026.
+    const at = combineDateAndTime('2026-03-08', '02:30', NEW_YORK);
+    expect(toDateInputValue(at, NEW_YORK)).toBe('2026-03-08');
   });
-});
 
-describe('defaultReminderAtForDate', () => {
-  it('builds 9:30 IST from an ISO date string', () => {
-    const at = defaultReminderAtForDate('2026-11-02');
-    expect(at.toISOString()).toBe('2026-11-02T04:00:00.000Z');
-  });
-});
-
-describe('combineIstDateAndTime', () => {
-  it('combines user-selected date and time in IST', () => {
-    const at = combineIstDateAndTime('2026-11-01', '09:30');
-    expect(at.toISOString()).toBe('2026-11-01T04:00:00.000Z');
+  it('is undone by the values of the date and time fields', () => {
+    for (const zone of [INDIA, NEW_YORK, 'Asia/Kathmandu', 'Pacific/Auckland']) {
+      const at = combineDateAndTime('2026-07-04', '23:45', zone);
+      expect(toDateInputValue(at, zone)).toBe('2026-07-04');
+      expect(toTimeInputValue(at, zone)).toBe('23:45');
+    }
   });
 });
 
 describe('optionalReminderAt', () => {
   it('returns null when date is omitted', () => {
-    expect(optionalReminderAt(undefined, '09:30')).toBeNull();
-    expect(optionalReminderAt('', '14:00')).toBeNull();
-    expect(optionalReminderAt('  ', undefined)).toBeNull();
+    expect(optionalReminderAt(undefined, '09:30', INDIA)).toBeNull();
+    expect(optionalReminderAt('', '14:00', INDIA)).toBeNull();
+    expect(optionalReminderAt('  ', undefined, INDIA)).toBeNull();
   });
 
-  it('defaults time to 9:30 AM IST when only date is set', () => {
-    const at = optionalReminderAt('2026-11-01');
+  it('defaults time to 9:30 AM when only date is set', () => {
+    const at = optionalReminderAt('2026-11-01', undefined, INDIA);
     expect(at?.toISOString()).toBe('2026-11-01T04:00:00.000Z');
   });
 
-  it('uses the provided IST time when date is set', () => {
-    const at = optionalReminderAt('2026-11-01', '14:15');
+  it('uses the provided time when date is set', () => {
+    const at = optionalReminderAt('2026-11-01', '14:15', INDIA);
     expect(at?.toISOString()).toBe('2026-11-01T08:45:00.000Z');
   });
 });
@@ -101,10 +101,10 @@ describe('isOverdueOpenReminder', () => {
   });
 });
 
-describe('formatReminderIst', () => {
-  it('formats in IST with label', () => {
-    const at = reminderAtFromIstParts(2026, 11, 1);
-    expect(formatReminderIst(at)).toContain('IST');
-    expect(formatReminderIst(at)).toContain('9:30');
+describe('formatReminder', () => {
+  it('shows one moment on the clocks of each person', () => {
+    const at = new Date('2026-11-02T04:00:00.000Z');
+    expect(formatReminder(at, INDIA)).toBe('02 Nov 2026, 9:30 AM IST');
+    expect(formatReminder(at, NEW_YORK)).toBe('01 Nov 2026, 11:00 PM EST');
   });
 });

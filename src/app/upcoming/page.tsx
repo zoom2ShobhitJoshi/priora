@@ -1,3 +1,4 @@
+import type {Metadata} from 'next';
 import {auth} from '@/auth';
 import {AppShell} from '@/components/app-shell';
 import {UpcomingList} from '@/components/upcoming-list';
@@ -5,7 +6,10 @@ import {withDeletedEvents} from '@/lib/calendar/sync';
 import {unreadNotificationCount} from '@/lib/notifications';
 import {listUpcomingTasks} from '@/lib/tasks';
 import {groupUpcoming} from '@/lib/upcoming';
+import {clockOf} from '@/lib/user-account';
 import {redirect} from 'next/navigation';
+
+export const metadata: Metadata = {title: 'Upcoming'};
 
 export default async function UpcomingPage() {
   const session = await auth();
@@ -18,7 +22,7 @@ export default async function UpcomingPage() {
     listUpcomingTasks(userId).then((list) => withDeletedEvents(userId, list)),
     unreadNotificationCount(userId),
   ]);
-  const groups = groupUpcoming(tasks, new Date());
+  const groups = groupUpcoming(tasks, await clockOf(userId));
 
   return (
     <AppShell

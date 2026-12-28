@@ -3,6 +3,8 @@
 import {useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {applySpokenChangeAction} from '@/app/actions/tasks';
+import {useTimeZone} from '@/components/time-zone';
+import {TASK_ACTION_FAILED} from '@/components/use-task-action';
 import {Button} from '@/components/ui/button';
 import {resolveAmbiguousSchedule} from '@/lib/agent/dictate';
 import type {SpokenChangeDraft} from '@/lib/agent/spoken-change';
@@ -22,6 +24,7 @@ export function SpokenChangeCard({
   onState: (state: ChangeState) => void;
 }) {
   const router = useRouter();
+  const zone = useTimeZone();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const needsAmpm =
@@ -51,7 +54,7 @@ export function SpokenChangeCard({
       change.reminderDate,
       change.ambiguousTime,
       ampm,
-      new Date(),
+      {now: new Date(), zone},
     );
     onChange({
       ...change,
@@ -76,7 +79,7 @@ export function SpokenChangeCard({
       onState('saved');
       router.refresh();
     } catch {
-      setError('Could not update that card.');
+      setError(TASK_ACTION_FAILED);
     } finally {
       setPending(false);
     }
@@ -109,7 +112,11 @@ export function SpokenChangeCard({
           </Button>
         </div>
       ) : null}
-      {error ? <p className="text-xs">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-xs text-[var(--danger)]">
+          {error}
+        </p>
+      ) : null}
       <div className="flex gap-2">
         <Button
           type="button"

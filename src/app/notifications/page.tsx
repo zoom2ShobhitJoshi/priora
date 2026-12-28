@@ -1,3 +1,4 @@
+import type {Metadata} from 'next';
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {
@@ -13,7 +14,10 @@ import {
   listNotifications,
   unreadNotificationCount,
 } from '@/lib/notifications';
-import {formatReminderIst} from '@/lib/reminder-time';
+import {formatReminder} from '@/lib/reminder-time';
+import {timeZoneOf} from '@/lib/user-account';
+
+export const metadata: Metadata = {title: 'Notifications'};
 
 export default async function NotificationsPage() {
   const session = await auth();
@@ -21,9 +25,10 @@ export default async function NotificationsPage() {
     redirect('/login');
   }
 
-  const [notifications, unread] = await Promise.all([
+  const [notifications, unread, zone] = await Promise.all([
     listNotifications(session.user.id),
     unreadNotificationCount(session.user.id),
+    timeZoneOf(session.user.id),
   ]);
 
   return (
@@ -38,7 +43,7 @@ export default async function NotificationsPage() {
             Notifications
           </h1>
           <p className="mt-1 text-[var(--muted)]">
-            Reminders fire into this inbox at the date and time you set (IST).
+            Reminders fire into this inbox at the date and time you set.
           </p>
         </div>
         {unread > 0 ? (
@@ -86,7 +91,7 @@ export default async function NotificationsPage() {
                       {item.body}
                     </p>
                     <p className="mt-1 text-xs text-[var(--muted)]">
-                      {formatReminderIst(item.createdAt)}
+                      {formatReminder(item.createdAt, zone)}
                     </p>
                   </div>
                 </div>
@@ -94,7 +99,7 @@ export default async function NotificationsPage() {
                   {item.taskId ? (
                     <Link
                       href="/board"
-                      className="inline-flex h-8 items-center rounded-md px-3 text-xs font-semibold shadow-[inset_0_0_0_1px_var(--line)] hover:bg-[var(--pale)]"
+                      className="inline-flex h-8 items-center rounded-md px-3 text-xs font-semibold whitespace-nowrap shadow-[inset_0_0_0_1px_var(--edge)] pointer-coarse:h-11 hover:bg-[var(--pale)]"
                     >
                       Open on board
                     </Link>
@@ -118,7 +123,7 @@ export default async function NotificationsPage() {
                   ) : null}
                   {unreadItem ? (
                     <form action={markNotificationReadAction.bind(null, item.id)}>
-                      <Button type="submit" size="sm" variant="ghost">
+                      <Button type="submit" size="sm" variant="outline">
                         Mark read
                       </Button>
                     </form>

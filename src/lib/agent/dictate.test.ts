@@ -7,7 +7,10 @@ import {
 } from '@/lib/agent/dictate';
 
 /** Tuesday 10 November 2026, 10:00 IST. */
-const NOW = new Date('2026-11-10T04:30:00.000Z');
+const NOW = {
+  now: new Date('2026-11-10T04:30:00.000Z'),
+  zone: 'Asia/Kolkata',
+};
 
 describe('parseDictatedTask', () => {
   it('reads a full sentence into title, notes, priority, and reminder', () => {
@@ -117,7 +120,7 @@ describe('parseDictatedTask', () => {
   });
 
   it('rolls a weekday to next week when that time today has passed', () => {
-    const fridayEvening = new Date('2026-11-13T12:30:00.000Z');
+    const fridayEvening = {...NOW, now: new Date('2026-11-13T12:30:00.000Z')};
     expect(
       parseDictatedTask('add call Friday at 4 pm', fridayEvening),
     ).toMatchObject({
@@ -139,7 +142,7 @@ describe('parseDictatedTask', () => {
 
   it('lists the draft and says nothing is saved yet', () => {
     const draft = parseDictatedTask('Add ship the invoice', NOW);
-    expect(formatDictatedTaskReply(draft!)).toBe(
+    expect(formatDictatedTaskReply(draft!, NOW.zone)).toBe(
       [
         'Here is the card I heard. Nothing is saved yet.',
         'Title: Ship the invoice',
@@ -273,5 +276,18 @@ describe('parseDictatedTask', () => {
   it('returns null when the sentence is not a create', () => {
     expect(parseDictatedTask('what did I finish today?', NOW)).toBeNull();
     expect(parseDictatedTask('call mom tomorrow', NOW)).toBeNull();
+  });
+});
+
+describe('time zones', () => {
+  it('reads "tomorrow" and a passed hour on the clock of the person', () => {
+    // 10:00 on Tuesday in India is still Monday evening in New York.
+    const newYork = {...NOW, zone: 'America/New_York'};
+    expect(parseDictatedTask('add call tomorrow at 5 pm', NOW)).toMatchObject({
+      reminderDate: '2026-11-11',
+    });
+    expect(
+      parseDictatedTask('add call tomorrow at 5 pm', newYork),
+    ).toMatchObject({reminderDate: '2026-11-10', reminderTime: '17:00'});
   });
 });

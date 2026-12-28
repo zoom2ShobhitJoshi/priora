@@ -1,5 +1,5 @@
 import {formatInTimeZone} from 'date-fns-tz';
-import {REMINDER_TIMEZONE} from '@/lib/constants';
+import type {Clock} from '@/lib/time-zone';
 import {polishTitle, type DictatedTaskDraft} from '@/lib/agent/dictate';
 import {TASK_PRIORITY, type TaskPriority} from '@/lib/priority';
 
@@ -18,11 +18,14 @@ export type OnDeviceLanguageModel = {
   create: () => Promise<OnDeviceSession>;
 };
 
-export function onDeviceTaskPrompt(sentence: string, now: Date): string {
-  const day = formatInTimeZone(now, REMINDER_TIMEZONE, 'yyyy-MM-dd');
-  const label = formatInTimeZone(now, REMINDER_TIMEZONE, 'EEEE d MMMM yyyy');
+export function onDeviceTaskPrompt(
+  sentence: string,
+  {now, zone}: Clock,
+): string {
+  const day = formatInTimeZone(now, zone, 'yyyy-MM-dd');
+  const label = formatInTimeZone(now, zone, 'EEEE d MMMM yyyy');
   return [
-    `Today is ${label} (${day}) in ${REMINDER_TIMEZONE}.`,
+    `Today is ${label} (${day}) in ${zone}.`,
     'Turn this spoken sentence into one Priora task.',
     'Para, Prayera, and Priora all mean Priora.',
     'Drop fillers such as uh, um, aah, er, and hmm.',
@@ -97,7 +100,7 @@ export function parseOnDeviceTaskReply(
 
 export async function cleanWithOnDeviceModel(
   sentence: string,
-  now: Date,
+  clock: Clock,
   client: OnDeviceLanguageModel | null,
   waitMs = MODEL_WAIT_MS,
 ): Promise<DictatedTaskDraft | null> {
@@ -106,7 +109,7 @@ export async function cleanWithOnDeviceModel(
     return null;
   }
   try {
-    return await withTimeout(askModel(client, text, now), waitMs);
+    return await withTimeout(askModel(client, text, clock), waitMs);
   } catch {
     return null;
   }
@@ -128,7 +131,7 @@ export function browserLanguageModel(): OnDeviceLanguageModel | null {
 async function askModel(
   client: OnDeviceLanguageModel,
   sentence: string,
-  now: Date,
+  clock: Clock,
 ): Promise<DictatedTaskDraft | null> {
   const availability = await client.availability();
   if (availability !== 'available') {
@@ -136,7 +139,7 @@ async function askModel(
   }
   const session = await client.create();
   try {
-    const reply = await session.prompt(onDeviceTaskPrompt(sentence, now));
+    const reply = await session.prompt(onDeviceTaskPrompt(sentence, clock));
     return parseOnDeviceTaskReply(reply);
   } finally {
     session.destroy?.();

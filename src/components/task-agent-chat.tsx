@@ -15,6 +15,8 @@ import {
 } from '@/lib/agent/dictate';
 import type {SpokenChangeDraft} from '@/lib/agent/spoken-change';
 import type {TaskPriority} from '@/lib/priority';
+import {NOTES_MAX, SENTENCE_MAX, TITLE_MAX} from '@/lib/text-limits';
+import {TASK_ACTION_FAILED} from '@/components/use-task-action';
 import {useSpeechInput} from '@/components/use-speech-input';
 
 type DraftState = 'open' | 'saved' | 'discarded';
@@ -126,7 +128,7 @@ export function TaskAgentChat() {
       });
       updateMessage(id, {draftState: 'saved'});
     } catch {
-      updateMessage(id, {saveError: 'Could not save that card.'});
+      updateMessage(id, {saveError: TASK_ACTION_FAILED});
     } finally {
       setSavingId(null);
     }
@@ -145,7 +147,7 @@ export function TaskAgentChat() {
           <button
             key={suggestion}
             type="button"
-            className="min-h-8 shrink-0 rounded-full bg-[var(--pale)] px-3 text-left text-xs font-semibold whitespace-nowrap text-[var(--ink)]"
+            className="min-h-8 shrink-0 pointer-coarse:min-h-11 rounded-full bg-[var(--pale)] px-3 text-left text-xs font-semibold whitespace-nowrap text-[var(--ink)]"
             onClick={() => {
               if (suggestion.endsWith(' ')) {
                 setDraft(suggestion);
@@ -168,7 +170,7 @@ export function TaskAgentChat() {
             key={message.id}
             className={`max-w-[92%] rounded-2xl px-4 py-2.5 text-sm wrap-anywhere whitespace-pre-wrap ${
               message.role === 'user'
-                ? 'ml-auto rounded-br-[5px] bg-[#06291f] text-white dark:bg-[#1f5a47]'
+                ? 'ml-auto rounded-br-[5px] bg-[var(--hero)] text-white dark:bg-[var(--surface-muted)]'
                 : 'mr-auto rounded-bl-[5px] bg-[var(--pale)] text-[var(--ink)]'
             }`}
           >
@@ -227,6 +229,7 @@ export function TaskAgentChat() {
           Message
           <Textarea
             value={draft}
+            maxLength={SENTENCE_MAX}
             onChange={(event) => setDraft(event.target.value)}
             rows={2}
             placeholder="e.g. add ship the invoice tomorrow at 4pm high"
@@ -250,16 +253,17 @@ export function TaskAgentChat() {
           Ask
         </Button>
       </form>
-      {speech.listening ? (
-        <p className="text-xs text-[var(--muted)]">
-          Listening…
-        </p>
-      ) : null}
-      {speech.error ? (
-        <p role="alert" className="text-xs text-[var(--danger)]">
-          {speech.error}
-        </p>
-      ) : null}
+      {/* Always there, so the box above does not move when it fills. */}
+      <div className="min-h-4 text-xs">
+        {speech.listening ? (
+          <p className="text-[var(--muted)]">Listening…</p>
+        ) : null}
+        {speech.error ? (
+          <p role="alert" className="text-[var(--danger)]">
+            {speech.error}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -299,14 +303,22 @@ function DictatedDraftCard({
         Title
         <Input
           value={draft.title}
+          maxLength={TITLE_MAX}
+          aria-invalid={titleMissing}
           onChange={(event) => onChange({...draft, title: event.target.value})}
         />
+        {titleMissing ? (
+          <span role="alert" className="block text-[var(--danger)]">
+            Add a title before saving.
+          </span>
+        ) : null}
       </label>
       <label className="block space-y-1 text-xs text-[var(--muted)]">
         Notes
         <Textarea
           rows={2}
           value={draft.notes}
+          maxLength={NOTES_MAX}
           onChange={(event) => onChange({...draft, notes: event.target.value})}
         />
       </label>
@@ -390,16 +402,19 @@ function DictatedDraftCard({
           </Button>
         </div>
       ) : null}
-      {titleMissing ? (
-        <p className="text-xs">Add a title before saving.</p>
-      ) : null}
       {ampmOpen ? (
-        <p className="text-xs">Choose am or pm to set the reminder.</p>
+        <p role="alert" className="text-xs text-[var(--danger)]">
+          Choose am or pm to set the reminder.
+        </p>
       ) : null}
       {draft.warnings.includes('skipped_date') ? (
         <p className="text-xs">I skipped a date I could not read.</p>
       ) : null}
-      {saveError ? <p className="text-xs">{saveError}</p> : null}
+      {saveError ? (
+        <p role="alert" className="text-xs text-[var(--danger)]">
+          {saveError}
+        </p>
+      ) : null}
       <div className="flex gap-2">
         <Button
           type="button"

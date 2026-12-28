@@ -33,6 +33,24 @@ export async function markAllNotificationsRead(userId: string) {
   });
 }
 
+/** When this person's next reminder is due, or null when none is set. */
+export async function nextReminderAt(
+  userId: string,
+  now = new Date(),
+): Promise<Date | null> {
+  const task = await prisma.task.findFirst({
+    where: {
+      userId,
+      reminderAt: {gt: now},
+      reminderFiredAt: null,
+      status: {in: ['TODO', 'IN_PROGRESS']},
+    },
+    orderBy: {reminderAt: 'asc'},
+    select: {reminderAt: true},
+  });
+  return task?.reminderAt ?? null;
+}
+
 /**
  * Fires due reminders into the inbox. Pass userId to limit the sweep to one
  * user. The returned alerts carry task titles, so only the cron (which never

@@ -4,7 +4,8 @@ import {
   onDeviceTaskPrompt,
   parseOnDeviceTaskReply,
 } from '@/lib/agent/on-device-task';
-import {REMINDER_TIMEZONE, TASK_STATUS, type TaskStatus} from '@/lib/constants';
+import {TASK_STATUS, type TaskStatus} from '@/lib/constants';
+import type {Clock} from '@/lib/time-zone';
 
 /** Cheapest text model this key can call. 2.5 Flash-Lite is closed to new keys. */
 export const GEMINI_TASK_MODEL = 'gemini-3.1-flash-lite';
@@ -37,12 +38,12 @@ const CARD_LIMIT = 60;
 
 export function geminiTaskPrompt(
   sentence: string,
-  now: Date,
+  clock: Clock,
   cards: SpeechCard[] = [],
 ): string {
   if (cards.length === 0) {
     return [
-      onDeviceTaskPrompt(sentence, now),
+      onDeviceTaskPrompt(sentence, clock),
       'action is create, move, or reschedule.',
       'move: an existing card changes column.',
       'status is TODO, IN_PROGRESS, COMPLETED, or NOT_REQUIRED.',
@@ -56,8 +57,9 @@ export function geminiTaskPrompt(
       '"hour":null,"minute":null,"query":null,"status":null}',
     ].join('\n');
   }
-  const day = formatInTimeZone(now, REMINDER_TIMEZONE, 'yyyy-MM-dd');
-  const label = formatInTimeZone(now, REMINDER_TIMEZONE, 'EEEE d MMMM yyyy');
+  const {now, zone} = clock;
+  const day = formatInTimeZone(now, zone, 'yyyy-MM-dd');
+  const label = formatInTimeZone(now, zone, 'EEEE d MMMM yyyy');
   const list = cards
     .slice(0, CARD_LIMIT)
     .map((card) => {
@@ -66,7 +68,7 @@ export function geminiTaskPrompt(
     })
     .join('\n');
   return [
-    `Today is ${label} (${day}) in ${REMINDER_TIMEZONE}.`,
+    `Today is ${label} (${day}) in ${zone}.`,
     'The person is talking about their own task cards.',
     'Read the sentence naturally. It may be casual or slightly misheard.',
     'Cards, one per line, as id | status | title:',
@@ -127,7 +129,7 @@ export function parseGeminiTurn(reply: string): GeminiTurn | null {
 
 export async function cleanWithGemini(
   sentence: string,
-  now: Date,
+  clock: Clock,
   options: {
     apiKey: string | undefined;
     fetchImpl?: typeof fetch;
@@ -151,7 +153,7 @@ export async function cleanWithGemini(
         contents: [
           {
             role: 'user',
-            parts: [{text: geminiTaskPrompt(text, now, options.cards ?? [])}],
+            parts: [{text: geminiTaskPrompt(text, clock, options.cards ?? [])}],
           },
         ],
         generationConfig: {

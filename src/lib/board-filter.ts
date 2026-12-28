@@ -1,6 +1,7 @@
-import {istPeriodRange} from '@/lib/agent/periods';
+import {periodRange} from '@/lib/agent/periods';
 import {TASK_STATUS, type TaskStatus} from '@/lib/constants';
 import {parsePriority, type TaskPriority} from '@/lib/priority';
+import type {Clock} from '@/lib/time-zone';
 
 export type BoardPeriod = 'all' | 'day' | 'week' | 'month';
 export type BoardLimit = number | 'all';
@@ -90,7 +91,7 @@ export function activityDateForBoardTask(
 function inPeriod(
   task: BoardFilterTask,
   period: BoardPeriod,
-  now: Date,
+  clock: Clock,
 ): boolean {
   if (period === 'all') {
     return true;
@@ -99,14 +100,14 @@ function inPeriod(
   if (!at) {
     return false;
   }
-  const range = istPeriodRange(period, now);
+  const range = periodRange(period, clock);
   return at.getTime() >= range.start.getTime() && at.getTime() <= range.end.getTime();
 }
 
 export function filterTasksForBoardDetailed<T extends BoardFilterTask>(
   tasks: T[],
   filter: BoardFilter,
-  now: Date = new Date(),
+  clock: Clock,
 ): {
   visible: T[];
   hiddenByStatus: Record<TaskStatus, number>;
@@ -121,7 +122,7 @@ export function filterTasksForBoardDetailed<T extends BoardFilterTask>(
   const priority = filter.priority ?? 'all';
   const afterPeriod = tasks.filter(
     (task) =>
-      inPeriod(task, filter.period, now) &&
+      inPeriod(task, filter.period, clock) &&
       (priority === 'all' || parsePriority(task.priority) === priority),
   );
   const byStatus = new Map<string, T[]>();
@@ -154,7 +155,7 @@ export function filterTasksForBoardDetailed<T extends BoardFilterTask>(
 export function filterTasksForBoard<T extends BoardFilterTask>(
   tasks: T[],
   filter: BoardFilter,
-  now: Date = new Date(),
+  clock: Clock,
 ): T[] {
-  return filterTasksForBoardDetailed(tasks, filter, now).visible;
+  return filterTasksForBoardDetailed(tasks, filter, clock).visible;
 }

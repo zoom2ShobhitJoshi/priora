@@ -1,12 +1,12 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 
-export const metadata: Metadata = {title: 'Privacy policy · Priora'};
+export const metadata: Metadata = {title: 'Privacy policy'};
 
 const SECTIONS: Array<[string, string]> = [
   [
     'What is stored',
-    'Your name, email address, profile picture, Google account number and the sign-in tokens Google issues; your tasks, notes, reminders and notifications; and, when the microphone fails, the reason and your browser type, never what you said.',
+    'Your name, email address, profile picture, time zone, Google account number and the sign-in tokens Google issues; your tasks, notes, reminders and notifications; how many times you used the AI that day; and, when the microphone fails, the reason and your browser type, never what you said. When a page breaks, the kind of fault and the page are saved without your name.',
   ],
   [
     'What it is used for',
@@ -30,7 +30,7 @@ const SECTIONS: Array<[string, string]> = [
   ],
   [
     'Deleting your data',
-    'You can delete any task yourself; notifications it already sent stay in your inbox. To have everything removed, write to the support address shown on Google’s sign-in screen for this app.',
+    'You can delete any task yourself; notifications it already sent stay in your inbox. Delete account, in Settings, removes your account and everything stored about you at once, and takes the Priora calendar out of your Google account. Nothing is kept in the app. Neon, which stores the database, can restore a recent moment for a short time in case of a fault, and that copy then expires by itself.',
   ],
 ];
 
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
         </section>
       ))}
       <p className="mt-10 text-sm text-[var(--muted)]">
-        Last updated 27 December 2026
+        Last updated 28 December 2026
       </p>
     </main>
   );

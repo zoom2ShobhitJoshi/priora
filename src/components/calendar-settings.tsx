@@ -5,6 +5,9 @@ import {disconnectCalendarAction} from '@/app/actions/calendar';
 import {Button} from '@/components/ui/button';
 import type {CalendarStatus, DisconnectResult} from '@/lib/calendar/sync';
 
+const DISCONNECT_FAILED =
+  'Still connected. Check your connection and try again.';
+
 const OUTCOMES: Record<string, string> = {
   connected: 'Connected. Your upcoming reminders are being added.',
   replaced:
@@ -14,6 +17,13 @@ const OUTCOMES: Record<string, string> = {
     'Priora needs the calendar permission to add reminders. Connect again and leave its box ticked.',
   failed: 'Google Calendar could not be connected. Try again.',
 };
+
+/** These say that something did not work, so they are shown as errors. */
+const PROBLEMS = new Set([
+  OUTCOMES.permission,
+  OUTCOMES.failed,
+  DISCONNECT_FAILED,
+]);
 
 const DISCONNECTED: Record<DisconnectResult, string> = {
   removed: 'Disconnected. The Priora calendar was removed.',
@@ -33,13 +43,17 @@ export function CalendarSettings({
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState(outcome ? OUTCOMES[outcome] : undefined);
 
+  const problem =
+    message !== undefined &&
+    (PROBLEMS.has(message) || message === DISCONNECTED.retry);
+
   async function disconnect() {
     setPending(true);
     try {
       setMessage(DISCONNECTED[await disconnectCalendarAction()]);
       setAsking(false);
     } catch {
-      setMessage('Could not disconnect. Try again.');
+      setMessage(DISCONNECT_FAILED);
     } finally {
       setPending(false);
     }
@@ -59,7 +73,12 @@ export function CalendarSettings({
         </p>
       ) : null}
       {message ? (
-        <p role="status" className="mt-3 text-sm text-[var(--ink)]">
+        <p
+          role={problem ? 'alert' : 'status'}
+          className={`mt-3 text-sm ${
+            problem ? 'text-[var(--danger)]' : 'text-[var(--ink)]'
+          }`}
+        >
           {message}
         </p>
       ) : null}
@@ -68,7 +87,7 @@ export function CalendarSettings({
           // A plain link, because this leaves for Google and must not preload.
           <a
             href="/api/calendar/connect"
-            className="inline-flex h-10 items-center rounded-lg bg-[var(--mint)] px-4 text-sm font-semibold text-[var(--on-mint)] hover:opacity-90"
+            className="inline-flex h-10 items-center rounded-lg bg-[var(--mint)] px-4 whitespace-nowrap pointer-coarse:h-11 text-sm font-semibold text-[var(--on-mint)] hover:opacity-90"
           >
             {status === 'reconnect'
               ? 'Reconnect Google Calendar'

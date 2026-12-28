@@ -54,7 +54,7 @@ export function PriorityPicker({
                   onChange={() => onSelect?.(option)}
                   className="peer sr-only"
                 />
-                <span className="inline-flex h-8 items-center rounded-md border border-[var(--line)] px-3 text-xs text-[var(--ink)] peer-checked:border-[var(--button)] peer-checked:bg-[var(--button)] peer-checked:text-[var(--on-button)]">
+                <span className="inline-flex h-8 items-center rounded-md border border-[var(--edge)] px-3 whitespace-nowrap pointer-coarse:h-11 text-xs text-[var(--ink)] peer-checked:border-[var(--button)] peer-checked:bg-[var(--button)] peer-checked:text-[var(--on-button)]">
                   {label}
                 </span>
               </label>
@@ -67,10 +67,10 @@ export function PriorityPicker({
               type="button"
               aria-pressed={selected}
               onClick={() => onSelect?.(option)}
-              className={`inline-flex h-8 items-center rounded-md border px-3 text-xs font-semibold ${
+              className={`inline-flex h-8 items-center rounded-md border px-3 whitespace-nowrap pointer-coarse:h-11 text-xs font-semibold ${
                 selected
                   ? 'border-[var(--button)] bg-[var(--button)] text-[var(--on-button)]'
-                  : 'border-[var(--line)] text-[var(--ink)]'
+                  : 'border-[var(--edge)] text-[var(--ink)]'
               }`}
             >
               {label}

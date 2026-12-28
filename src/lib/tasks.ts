@@ -7,11 +7,10 @@ import {
 } from '@/lib/constants';
 import {prisma} from '@/lib/db';
 import {parsePriority, statusAfterTick} from '@/lib/priority';
-import {
-  combineIstDateAndTime,
-  optionalReminderAt,
-} from '@/lib/reminder-time';
+import {combineDateAndTime, optionalReminderAt} from '@/lib/reminder-time';
 import {placeInColumn} from '@/lib/task-order';
+import {fitTask, NOTES_MAX, TITLE_MAX} from '@/lib/text-limits';
+import {timeZoneOf} from '@/lib/user-account';
 
 export async function listBoardTasks(userId: string) {
   return prisma.task.findMany({
@@ -35,14 +34,27 @@ export async function listUpcomingTasks(userId: string) {
   });
 }
 
-export async function listHistoryTasks(userId: string) {
-  return prisma.task.findMany({
-    where: {
-      userId,
-      status: {in: [...HISTORY_STATUSES]},
-    },
-    orderBy: [{completedAt: 'desc'}, {updatedAt: 'desc'}],
+export const HISTORY_PAGE_SIZE = 25;
+
+/** One page of finished tasks, newest first. Past the end gives the last page. */
+export async function listHistoryPage(userId: string, wanted: number) {
+  const where = {userId, status: {in: [...HISTORY_STATUSES]}};
+  const total = await prisma.task.count({where});
+  const pages = Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE));
+  const page = Math.min(Math.max(1, wanted), pages);
+  const tasks = await prisma.task.findMany({
+    where,
+    // The id settles ties, so no task is on two pages or on none.
+    orderBy: [{completedAt: 'desc'}, {updatedAt: 'desc'}, {id: 'desc'}],
+    skip: (page - 1) * HISTORY_PAGE_SIZE,
+    take: HISTORY_PAGE_SIZE,
   });
+  return {tasks, page, pages, total};
+}
+
+/** The page number in an address. Anything else means the first page. */
+export function parsePage(raw: string | string[] | undefined): number {
+  return typeof raw === 'string' && /^[1-9]\d{0,5}$/.test(raw) ? Number(raw) : 1;
 }
 
 export async function createTask(
@@ -55,14 +67,18 @@ export async function createTask(
     priority?: string;
   },
 ) {
-  const title = input.title.trim();
+  const {title, notes} = fitTask(input.title, input.notes);
   if (!title) {
     throw new Error('Title is required');
+  }
+  if (notes.length > NOTES_MAX) {
+    throw new Error('Notes are too long');
   }
 
   const reminderAt = optionalReminderAt(
     input.reminderDate,
     input.reminderTime,
+    await timeZoneOf(userId),
   );
 
   const maxRank = await prisma.task.aggregate({
@@ -74,7 +90,7 @@ export async function createTask(
     data: {
       userId,
       title,
-      notes: input.notes?.trim() || null,
+      notes: notes || null,
       status: TASK_STATUS.TODO,
       priority: parsePriority(input.priority),
       rank: (maxRank._max.rank ?? -1) + 1,
@@ -179,6 +195,9 @@ export async function renameTask(
   if (!title) {
     throw new Error('Title is required');
   }
+  if (title.length > TITLE_MAX) {
+    throw new Error('Title is too long');
+  }
   const task = await prisma.task.findFirst({where: {id: taskId, userId}});
   if (!task) {
     throw new Error('Task not found');
@@ -226,7 +245,11 @@ export async function setTaskReminder(
     throw new Error('Cannot set reminder on archived task');
   }
 
-  const reminderAt = combineIstDateAndTime(dateIso, timeHm);
+  const reminderAt = combineDateAndTime(
+    dateIso,
+    timeHm,
+    await timeZoneOf(userId),
+  );
   return prisma.task.update({
     where: {id: taskId},
     data: {

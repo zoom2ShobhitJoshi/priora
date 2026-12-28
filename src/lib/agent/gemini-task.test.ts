@@ -5,7 +5,10 @@ import {
 } from '@/lib/agent/gemini-task';
 
 /** Tuesday 10 November 2026, 10:00 IST. */
-const NOW = new Date('2026-11-10T04:30:00.000Z');
+const NOW = {
+  now: new Date('2026-11-10T04:30:00.000Z'),
+  zone: 'Asia/Kolkata',
+};
 
 const TASK_JSON = JSON.stringify({
   title: 'a new version of Para',

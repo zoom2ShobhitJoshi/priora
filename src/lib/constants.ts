@@ -23,7 +23,6 @@ export const HISTORY_STATUSES: TaskStatus[] = [
   TASK_STATUS.NOT_REQUIRED,
 ];
 
-export const REMINDER_TIMEZONE = 'Asia/Kolkata';
 export const DEFAULT_REMINDER_HOUR = 9;
 export const DEFAULT_REMINDER_MINUTE = 30;
 
