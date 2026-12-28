@@ -2,7 +2,7 @@
 
 import {useState} from 'react';
 import {TaskCard, type BoardTask} from '@/components/task-card';
-import {formatUpcomingIst, type UpcomingGroup} from '@/lib/upcoming';
+import {formatUpcoming, type UpcomingGroup} from '@/lib/upcoming';
 
 export function UpcomingList({groups}: {groups: UpcomingGroup<BoardTask>[]}) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -15,7 +15,7 @@ export function UpcomingList({groups}: {groups: UpcomingGroup<BoardTask>[]}) {
           aria-labelledby={`upcoming-${group.key}`}
           className="rounded-2xl bg-[var(--pale)] p-3"
         >
-          <div className="mb-3 flex items-center justify-between gap-2 px-1">
+          <div className="mb-3 flex items-center justify-between gap-2">
             <h2
               id={`upcoming-${group.key}`}
               className="text-xl text-[var(--ink)]"
@@ -39,7 +39,7 @@ export function UpcomingList({groups}: {groups: UpcomingGroup<BoardTask>[]}) {
                 }
                 dragEnabled={false}
                 showHandle={false}
-                formatDate={formatUpcomingIst}
+                formatDate={formatUpcoming}
               />
             ))}
           </div>

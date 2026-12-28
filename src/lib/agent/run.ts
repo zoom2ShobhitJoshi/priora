@@ -18,6 +18,7 @@ import {
   listCompletedInPeriod,
   searchUserTasks,
 } from '@/lib/agent/tools';
+import type {Clock} from '@/lib/time-zone';
 
 export type AgentReply = {
   text: string;
@@ -29,9 +30,9 @@ export type AgentReply = {
 export async function runTaskAgent(
   userId: string,
   message: string,
-  now: Date = new Date(),
+  clock: Clock,
 ): Promise<AgentReply> {
-  const intent = parseAgentIntent(message, now);
+  const intent = parseAgentIntent(message, clock);
 
   switch (intent.type) {
     case 'help':
@@ -46,12 +47,13 @@ export async function runTaskAgent(
       const {tasks, range} = await listCompletedInPeriod(
         userId,
         intent.period,
-        now,
+        clock,
       );
       return {
         text: formatCompletedReport(tasks, {
           period: intent.period,
           label: range.label,
+          zone: clock.zone,
         }),
         shareable: true,
       };
@@ -59,7 +61,7 @@ export async function runTaskAgent(
 
     case 'create':
       return {
-        text: formatDictatedTaskReply(intent.draft),
+        text: formatDictatedTaskReply(intent.draft, clock.zone),
         shareable: false,
         draft: intent.draft,
       };
@@ -67,7 +69,12 @@ export async function runTaskAgent(
     case 'move':
     case 'reschedule': {
       const tasks = await listTasksForSpeech(userId);
-      const planned = planSpokenChange(intent, tasks, message);
+      const planned = planSpokenChange(
+        intent,
+        tasks,
+        clock.zone,
+        message,
+      );
       return {text: planned.text, shareable: false, change: planned.change};
     }
 

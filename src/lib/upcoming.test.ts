@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {formatUpcomingIst, groupUpcoming} from '@/lib/upcoming';
+import {formatUpcoming, groupUpcoming} from '@/lib/upcoming';
 
 const at = (iso: string) => new Date(`${iso}+05:30`);
 const task = (id: string, iso: string | null) => ({
@@ -7,8 +7,8 @@ const task = (id: string, iso: string | null) => ({
   reminderAt: iso ? at(iso) : null,
 });
 
-function grouped(tasks: ReturnType<typeof task>[], now: Date) {
-  return groupUpcoming(tasks, now).map((group) => [
+function grouped(tasks: ReturnType<typeof task>[], now: Date, zone = 'Asia/Kolkata') {
+  return groupUpcoming(tasks, {now, zone}).map((group) => [
     group.key,
     group.tasks.map((t) => t.id),
   ]);
@@ -18,7 +18,7 @@ describe('groupUpcoming', () => {
   // A Tuesday.
   const now = at('2026-12-22T15:00:00');
 
-  it('puts each task under its IST day, soonest first', () => {
+  it('puts each task under its day, soonest first', () => {
     expect(
       grouped(
         [
@@ -58,14 +58,22 @@ describe('groupUpcoming', () => {
     ]);
   });
 
+  it('knows that a day can last 25 hours', () => {
+    // New York puts its clocks back on Sunday 1 November 2026.
+    const late = {id: 'late', reminderAt: new Date('2026-11-02T04:30:00Z')};
+    expect(
+      grouped([late], new Date('2026-10-31T16:00:00Z'), 'America/New_York'),
+    ).toEqual([['tomorrow', ['late']]]);
+  });
+
   it('leaves out tasks without a date', () => {
     expect(grouped([task('a', null)], now)).toEqual([]);
   });
 });
 
-describe('formatUpcomingIst', () => {
-  it('names the day in IST', () => {
-    expect(formatUpcomingIst(new Date('2026-12-26T04:00:00Z'))).toBe(
+describe('formatUpcoming', () => {
+  it('names the day in that time zone', () => {
+    expect(formatUpcoming(new Date('2026-12-26T04:00:00Z'), 'Asia/Kolkata')).toBe(
       'Saturday, 26 Dec 2026, 9:30 AM IST',
     );
   });

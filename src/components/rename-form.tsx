@@ -10,6 +10,7 @@ import {useSpeechInput} from '@/components/use-speech-input';
 import {polishTitle} from '@/lib/agent/dictate';
 import {editTitleBySpeech} from '@/lib/agent/title-edit';
 import {messageMs} from '@/lib/message-time';
+import {TITLE_MAX} from '@/lib/text-limits';
 import {cn} from '@/lib/utils';
 
 type RenameFormProps = {
@@ -43,6 +44,7 @@ export function RenameForm({taskId, title, onClose}: RenameFormProps) {
   const spokenTitle = useRef<string | null>(null);
   const submitting = useRef(false);
   const next = value.trim();
+  const tooLong = next.length > TITLE_MAX;
 
   // Ready to type over the old title.
   useEffect(() => {
@@ -95,7 +97,7 @@ export function RenameForm({taskId, title, onClose}: RenameFormProps) {
   }
 
   async function save(newTitle: string) {
-    if (!newTitle || pending) {
+    if (!newTitle || pending || newTitle.length > TITLE_MAX) {
       return;
     }
     if (newTitle === title) {
@@ -136,6 +138,7 @@ export function RenameForm({taskId, title, onClose}: RenameFormProps) {
             ref={input}
             required
             value={value}
+            aria-invalid={tooLong}
             readOnly={pending || speech.listening}
             onChange={(event) => {
               setValue(event.target.value);
@@ -153,7 +156,7 @@ export function RenameForm({taskId, title, onClose}: RenameFormProps) {
             speech.toggle();
           }}
           className={cn(
-            'flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-200 active:scale-95',
+            'flex h-10 w-10 shrink-0 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-full transition-[background-color,transform] duration-200 active:scale-95',
             speech.listening
               ? 'bg-[var(--mint)] text-[var(--on-mint)]'
               : 'bg-[var(--surface-muted)] text-[var(--ink)]',
@@ -162,6 +165,12 @@ export function RenameForm({taskId, title, onClose}: RenameFormProps) {
           <Mic className="h-4 w-4" />
         </button>
       </div>
+      {tooLong ? (
+        <p role="alert" className="text-xs text-[var(--danger)]">
+          Titles can have {TITLE_MAX} characters. Remove{' '}
+          {next.length - TITLE_MAX} to save this one.
+        </p>
+      ) : null}
       {speech.listening ? (
         <p role="status" className="text-xs text-[var(--muted)]">
           {heard
@@ -202,7 +211,7 @@ export function RenameForm({taskId, title, onClose}: RenameFormProps) {
           type="submit"
           size="sm"
           variant="accent"
-          disabled={pending || !next}
+          disabled={pending || !next || tooLong}
         >
           {pending ? 'Saving' : 'Save title'}
         </Button>
@@ -218,7 +227,7 @@ export function RenameForm({taskId, title, onClose}: RenameFormProps) {
       </div>
       {failed ? (
         <p role="alert" className="text-xs text-[var(--danger)]">
-          The new title was not saved. Try again.
+          The new title was not saved. Check your connection and try again.
         </p>
       ) : null}
     </form>

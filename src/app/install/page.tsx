@@ -3,7 +3,7 @@ import Link from 'next/link';
 import {Share, SquarePlus} from 'lucide-react';
 import {Logo} from '@/components/logo';
 
-export const metadata: Metadata = {title: 'Install Priora on your phone'};
+export const metadata: Metadata = {title: 'Install on your phone'};
 
 const ICON = 'mr-1 inline h-5 w-5 align-text-bottom text-[var(--accent)]';
 const CARD =
@@ -26,62 +26,64 @@ export default function InstallPage() {
           </p>
         </div>
       </header>
-      <div className="mx-auto max-w-3xl space-y-4 px-5 pt-8 pb-[calc(3rem+env(safe-area-inset-bottom))]">
-        <section className={CARD}>
-          <h2 className="text-xl">iPhone</h2>
-          <ol className={STEPS}>
-            <li>
-              Open this page in <strong>Safari</strong>.
-            </li>
-            <li>
-              Tap <Share aria-hidden className={ICON} />
-              <strong>Share</strong>. If you cannot see it, tap{' '}
-              <strong>•••</strong> first.
-            </li>
-            <li>
-              Scroll down and tap <SquarePlus aria-hidden className={ICON} />
-              <strong>Add to Home Screen</strong>.
-            </li>
-            <li>
-              If you see <strong>Open as Web App</strong>, keep it on. Then tap{' '}
-              <strong>Add</strong>.
-            </li>
-            <li>Open Priora from its new icon and sign in with Google.</li>
-          </ol>
-          <p className="mt-4 text-sm text-[var(--muted)]">
-            You may have to sign in once more, even if you already did in
-            Safari. If the Talk button does not work there, use the microphone
-            on the iPhone keyboard.
+      <div className="px-5 pt-8 pb-[calc(3rem+env(safe-area-inset-bottom))]">
+        <div className="mx-auto max-w-3xl space-y-4">
+          <section className={CARD}>
+            <h2 className="text-xl">iPhone</h2>
+            <ol className={STEPS}>
+              <li>
+                Open this page in <strong>Safari</strong>.
+              </li>
+              <li>
+                Tap <Share aria-hidden className={ICON} />
+                <strong>Share</strong>. If you cannot see it, tap{' '}
+                <strong>•••</strong> first.
+              </li>
+              <li>
+                Scroll down and tap <SquarePlus aria-hidden className={ICON} />
+                <strong>Add to Home Screen</strong>.
+              </li>
+              <li>
+                If you see <strong>Open as Web App</strong>, keep it on. Then tap{' '}
+                <strong>Add</strong>.
+              </li>
+              <li>Open Priora from its new icon and sign in with Google.</li>
+            </ol>
+            <p className="mt-4 text-sm text-[var(--muted)]">
+              You may have to sign in once more, even if you already did in
+              Safari. If the Talk button does not work there, use the microphone
+              on the iPhone keyboard.
+            </p>
+          </section>
+
+          <section className={CARD}>
+            <h2 className="text-xl">Android</h2>
+            <ol className={STEPS}>
+              <li>
+                Open this page in <strong>Chrome</strong>.
+              </li>
+              <li>
+                Tap <strong>⋮</strong>, then <strong>Add to Home screen</strong>{' '}
+                or <strong>Install app</strong>.
+              </li>
+              <li>Open Priora from its new icon and sign in with Google.</li>
+            </ol>
+          </section>
+
+          <p className="pt-2 text-[var(--muted)]">
+            On a computer, keep using the website. Your phone and computer show
+            the same board. Priora needs an internet connection, and reminders
+            chime only while it is open.
           </p>
-        </section>
-
-        <section className={CARD}>
-          <h2 className="text-xl">Android</h2>
-          <ol className={STEPS}>
-            <li>
-              Open this page in <strong>Chrome</strong>.
-            </li>
-            <li>
-              Tap <strong>⋮</strong>, then <strong>Add to Home screen</strong>{' '}
-              or <strong>Install app</strong>.
-            </li>
-            <li>Open Priora from its new icon and sign in with Google.</li>
-          </ol>
-        </section>
-
-        <p className="pt-2 text-[var(--muted)]">
-          On a computer, keep using the website. Your phone and computer show
-          the same board. Priora needs an internet connection, and reminders
-          chime only while it is open.
-        </p>
-        <p>
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center font-semibold text-[var(--accent)] underline"
-          >
-            Open Priora
-          </Link>
-        </p>
+          <p>
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center font-semibold text-[var(--accent)] underline"
+            >
+              Open Priora
+            </Link>
+          </p>
+        </div>
       </div>
     </main>
   );

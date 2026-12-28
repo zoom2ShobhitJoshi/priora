@@ -1,6 +1,12 @@
 import {formatInTimeZone} from 'date-fns-tz';
-import {istPeriodRange} from '@/lib/agent/periods';
-import {REMINDER_TIMEZONE} from '@/lib/constants';
+import {periodRange} from '@/lib/agent/periods';
+import {
+  addDays,
+  dayIn,
+  endOfDay,
+  zoneLabel,
+  type Clock,
+} from '@/lib/time-zone';
 
 export type UpcomingGroup<T> = {
   key: 'overdue' | 'today' | 'tomorrow' | 'week' | 'later';
@@ -8,17 +14,16 @@ export type UpcomingGroup<T> = {
   tasks: T[];
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Sort dated tasks into IST days, soonest first. Empty groups are left out. */
+/** Sort dated tasks into the person's own days, soonest first. Empty groups are left out. */
 export function groupUpcoming<T extends {reminderAt: Date | null}>(
   tasks: T[],
-  now: Date,
+  clock: Clock,
 ): UpcomingGroup<T>[] {
-  const todayEnd = istPeriodRange('day', now).end.getTime();
-  // India has no daylight saving, so a day is always 24 hours.
-  const tomorrowEnd = todayEnd + DAY_MS;
-  const weekEnd = istPeriodRange('week', now).end.getTime();
+  const {now, zone} = clock;
+  const dayNow = dayIn(clock);
+  const todayEnd = endOfDay(dayNow, zone).getTime();
+  const tomorrowEnd = endOfDay(addDays(dayNow, 1), zone).getTime();
+  const weekEnd = periodRange('week', clock).end.getTime();
 
   const groups: UpcomingGroup<T>[] = [
     {key: 'overdue', label: 'Overdue', tasks: []},
@@ -53,9 +58,7 @@ export function groupUpcoming<T extends {reminderAt: Date | null}>(
 }
 
 /** Like "Saturday, 26 Dec 2026, 9:30 AM IST". */
-export function formatUpcomingIst(date: Date): string {
-  return (
-    formatInTimeZone(date, REMINDER_TIMEZONE, 'EEEE, d MMM yyyy, h:mm a') +
-    ' IST'
-  );
+export function formatUpcoming(date: Date, zone: string): string {
+  const time = formatInTimeZone(date, zone, 'EEEE, d MMM yyyy, h:mm a');
+  return `${time} ${zoneLabel(date, zone)}`;
 }

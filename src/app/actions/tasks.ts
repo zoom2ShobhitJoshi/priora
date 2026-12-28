@@ -121,6 +121,9 @@ export async function moveTaskAction(
   rank: number,
 ) {
   const userId = await requireUserId();
+  if (!isBoardStatus(status)) {
+    throw new Error('Status is required');
+  }
   await moveTask(userId, taskId, status, rank);
   revalidateAll(userId);
 }

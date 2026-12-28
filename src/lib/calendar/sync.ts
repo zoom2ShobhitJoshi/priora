@@ -22,6 +22,7 @@ import {
 import {seal, unseal} from '@/lib/calendar/secret';
 import {ACTIVE_STATUSES} from '@/lib/constants';
 import {prisma} from '@/lib/db';
+import {timeZoneOf} from '@/lib/user-account';
 
 /** One run stops starting new work here, well before its turn is given away. */
 const RUN_MS = 40_000;
@@ -77,7 +78,7 @@ export async function connectCalendar(
   const cleared = !existing || keep || (await removeOldCalendar(existing));
   const calendarId = keep
     ? existing.calendarId
-    : await createCalendar(tokens.accessToken);
+    : await createCalendar(tokens.accessToken, await timeZoneOf(userId));
   const refreshToken = seal(tokens.refreshToken);
   await prisma.$transaction([
     // First, so a run on the old connection stops before it writes a link.

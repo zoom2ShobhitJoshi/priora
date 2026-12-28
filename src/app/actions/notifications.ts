@@ -5,6 +5,7 @@ import {checkForMoves} from '@/lib/calendar/sync';
 import {
   markAllNotificationsRead,
   markNotificationRead,
+  nextReminderAt,
   processDueReminders,
 } from '@/lib/notifications';
 import {requireUserId} from '@/lib/session';
@@ -28,12 +29,21 @@ export async function markAllNotificationsReadAction() {
 /** Called from the app shell so due reminders appear without waiting for cron. */
 export async function sweepRemindersAction() {
   const userId = await requireUserId();
-  const result = await processDueReminders(new Date(), {
+  const now = new Date();
+  const result = await processDueReminders(now, {
     userId,
     beforeFiring: (taskIds) => checkForMoves(userId, taskIds),
   });
-  revalidatePath('/notifications');
-  revalidatePath('/');
-  revalidatePath('/board');
-  return result;
+  if (result.created > 0) {
+    revalidatePath('/notifications');
+    revalidatePath('/');
+    revalidatePath('/board');
+  }
+  // From the time used above, so a reminder due meanwhile is not passed over.
+  const next = await nextReminderAt(userId, now);
+  return {
+    ...result,
+    // A wait, not a time, because the clock on the device may be wrong.
+    nextInMs: next ? next.getTime() - Date.now() : null,
+  };
 }

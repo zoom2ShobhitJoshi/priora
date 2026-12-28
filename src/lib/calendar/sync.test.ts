@@ -67,6 +67,7 @@ const db = vi.hoisted(() => {
     }),
     calendarLink: table('taskId', {eventDeleted: false, refusedAt: null}),
     calendarFailure: table('userId_reason'),
+    user: table('id'),
   };
   return {
     ...tables,

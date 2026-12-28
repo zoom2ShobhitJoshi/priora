@@ -92,7 +92,7 @@ export function NotificationLiveProvider({
     <NotificationLiveContext.Provider value={value}>
       {children}
       {toast ? (
-        <div className="land fixed top-[calc(5rem+env(safe-area-inset-top))] right-4 z-50 max-w-[min(24rem,calc(100vw-2rem))] rounded-2xl bg-[var(--surface)] p-4 wrap-anywhere shadow-[0_18px_50px_#0005,0_0_0_1px_var(--line)]">
+        <div className="land fixed top-[calc(5rem+env(safe-area-inset-top))] right-4 z-50 max-w-[min(24rem,calc(100vw-2rem))] rounded-2xl bg-[var(--surface)] p-4 wrap-anywhere shadow-[0_18px_50px_var(--shade),0_0_0_1px_var(--line)]">
           <p className="text-xs font-semibold text-[var(--accent)]">
             {toast.title}
           </p>

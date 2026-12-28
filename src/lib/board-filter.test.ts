@@ -9,7 +9,10 @@ import {
 } from '@/lib/board-filter';
 import {TASK_STATUS} from '@/lib/constants';
 
-const now = new Date('2026-10-29T09:30:00.000Z'); // Wed 15:00 IST
+const now = {
+  now: new Date('2026-10-29T09:30:00.000Z'), // Wed 15:00 in India
+  zone: 'Asia/Kolkata',
+};
 
 function task(
   overrides: Partial<{
@@ -158,9 +161,9 @@ describe('filterTasksForBoard', () => {
 
   it('reports hidden counts per status', () => {
     const tasks = [
-      task({id: 'a', rank: 0, updatedAt: now}),
-      task({id: 'b', rank: 1, updatedAt: now}),
-      task({id: 'c', rank: 2, updatedAt: now}),
+      task({id: 'a', rank: 0, updatedAt: now.now}),
+      task({id: 'b', rank: 1, updatedAt: now.now}),
+      task({id: 'c', rank: 2, updatedAt: now.now}),
     ];
     const {visible, hiddenByStatus} = filterTasksForBoardDetailed(
       tasks,
@@ -173,9 +176,9 @@ describe('filterTasksForBoard', () => {
 
   it('keeps only the selected priority', () => {
     const tasks = [
-      task({id: 'high', rank: 0, priority: 'HIGH', updatedAt: now}),
-      task({id: 'medium', rank: 1, priority: 'MEDIUM', updatedAt: now}),
-      task({id: 'low', rank: 2, priority: 'LOW', updatedAt: now}),
+      task({id: 'high', rank: 0, priority: 'HIGH', updatedAt: now.now}),
+      task({id: 'medium', rank: 1, priority: 'MEDIUM', updatedAt: now.now}),
+      task({id: 'low', rank: 2, priority: 'LOW', updatedAt: now.now}),
     ];
     expect(
       filterTasksForBoard(

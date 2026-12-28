@@ -1,15 +1,21 @@
+import type {Metadata} from 'next';
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {auth, authFlags} from '@/auth';
 import {AppShell} from '@/components/app-shell';
 import {CalendarSettings} from '@/components/calendar-settings';
+import {DeleteAccount} from '@/components/delete-account';
+import {TimeZoneSettings} from '@/components/time-zone-settings';
 import {calendarStatus} from '@/lib/calendar/sync';
 import {
   DEFAULT_REMINDER_HOUR,
   DEFAULT_REMINDER_MINUTE,
-  REMINDER_TIMEZONE,
 } from '@/lib/constants';
 import {unreadNotificationCount} from '@/lib/notifications';
+import {timeZoneOptions} from '@/lib/time-zone';
+import {timeZoneOf} from '@/lib/user-account';
+
+export const metadata: Metadata = {title: 'Settings'};
 
 export default async function SettingsPage({
   searchParams,
@@ -23,6 +29,7 @@ export default async function SettingsPage({
 
   const unread = await unreadNotificationCount(session.user.id);
   const calendar = await calendarStatus(session.user.id);
+  const zone = await timeZoneOf(session.user.id);
   const outcome = (await searchParams)?.calendar;
   const defaultTime = `${String(DEFAULT_REMINDER_HOUR).padStart(2, '0')}:${String(DEFAULT_REMINDER_MINUTE).padStart(2, '0')}`;
 
@@ -44,19 +51,23 @@ export default async function SettingsPage({
       <div className="space-y-4">
         <section className="rounded-2xl bg-[var(--surface)] p-6 shadow-[0_0_0_1px_var(--line)]">
           <h2 className="text-xl text-[var(--ink)]">Reminders</h2>
-          <dl className="mt-3 space-y-2 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-[var(--muted)]">Timezone</dt>
-              <dd className="text-[var(--ink)]">{REMINDER_TIMEZONE} (IST)</dd>
-            </div>
+          <div className="mt-3">
+            <TimeZoneSettings options={timeZoneOptions(zone)} />
+          </div>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Priora starts with the time zone of your device. If you change it,
+            reminders you already set still arrive at the same moment, shown in
+            the new time zone.
+          </p>
+          <dl className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between gap-4">
               <dt className="text-[var(--muted)]">Default time</dt>
-              <dd className="text-[var(--ink)]">{defaultTime} IST</dd>
+              <dd className="text-[var(--ink)]">{defaultTime}</dd>
             </div>
           </dl>
           <p className="mt-3 text-sm text-[var(--muted)]">
             You pick the date and time on each task. The time field pre-fills to
-            9:30 AM IST. When a reminder fires with the app open, Priora plays a
+            9:30 AM. When a reminder fires with the app open, Priora plays a
             short chime (after any click/key on the page) and can also use the
             browser&apos;s system notification sound if you allow notifications.
           </p>
@@ -105,6 +116,8 @@ export default async function SettingsPage({
             </div>
           </dl>
         </section>
+
+        <DeleteAccount calendar={calendar !== 'off'} />
       </div>
     </AppShell>
   );

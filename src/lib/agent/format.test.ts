@@ -19,6 +19,7 @@ describe('formatCompletedReport', () => {
     const text = formatCompletedReport([sample], {
       period: 'week',
       label: 'Week of 26 Oct – 1 Nov 2026 (IST)',
+      zone: 'Asia/Kolkata',
     });
     expect(text).toContain('# Completed tasks');
     expect(text).toContain('Week of 26 Oct');
@@ -31,6 +32,7 @@ describe('formatCompletedReport', () => {
     const text = formatCompletedReport([], {
       period: 'day',
       label: '29 Oct 2026 (IST)',
+      zone: 'Asia/Kolkata',
     });
     expect(text).toContain('No completed tasks');
   });

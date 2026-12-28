@@ -1,5 +1,5 @@
 import {COLUMN_LABELS, type TaskStatus} from '@/lib/constants';
-import {formatReminderIst} from '@/lib/reminder-time';
+import {formatReminder} from '@/lib/reminder-time';
 import type {CompletedPeriod} from '@/lib/agent/intents';
 
 export type ReportTask = {
@@ -11,7 +11,7 @@ export type ReportTask = {
 
 export function formatCompletedReport(
   tasks: ReportTask[],
-  meta: {period: CompletedPeriod; label: string},
+  meta: {period: CompletedPeriod; label: string; zone: string},
 ): string {
   const lines = [
     '# Completed tasks',
@@ -30,7 +30,7 @@ export function formatCompletedReport(
       }
       if (task.completedAt) {
         lines.push(
-          `   Completed: ${formatReminderIst(new Date(task.completedAt))}`,
+          `   Completed: ${formatReminder(new Date(task.completedAt), meta.zone)}`,
         );
       }
       lines.push('');

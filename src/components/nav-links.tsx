@@ -35,7 +35,8 @@ type Glide = {from: NavKey; to: NavKey; style: CSSProperties};
 
 /**
  * The pill sits on the current page and glides to a link as soon as it is
- * clicked. Its front edge moves first and the back catches up.
+ * clicked. It is drawn in its new place and slides in from the old one, so
+ * only its transform moves.
  */
 export function NavLinks({active}: {active: NavKey}) {
   const activeRef = useRef<HTMLAnchorElement>(null);
@@ -47,6 +48,7 @@ export function NavLinks({active}: {active: NavKey}) {
     const from = activeRef.current;
     if (
       !from ||
+      to === current ||
       event.metaKey ||
       event.ctrlKey ||
       event.shiftKey ||
@@ -56,32 +58,27 @@ export function NavLinks({active}: {active: NavKey}) {
     }
     const start = from.getBoundingClientRect();
     const end = event.currentTarget.getBoundingClientRect();
-    const right = end.left > start.left;
-    const ease = 'cubic-bezier(.3,1.1,.5,1)';
     setGlide({
       from: active,
       to,
       style: {
-        left: end.left - start.left,
-        right: start.right - end.right,
-        transition:
-          `left ${right ? 420 : 220}ms ${ease}, ` +
-          `right ${right ? 220 : 420}ms ${ease}`,
-      },
+        '--from-x': `${start.left - end.left}px`,
+        '--from-scale': start.width / end.width,
+      } as CSSProperties,
     });
   }
 
   return (
     <nav
       aria-label="Main"
-      className="fixed bottom-[max(14px,env(safe-area-inset-bottom))] left-1/2 z-30 flex -translate-x-1/2 rounded-full bg-[#03110d] p-1 shadow-[0_10px_34px_#0007,0_0_0_1px_#2f6350] md:static md:translate-x-0 md:bg-transparent md:p-0 md:shadow-none"
+      className="fixed bottom-[max(14px,env(safe-area-inset-bottom))] left-1/2 z-30 flex -translate-x-1/2 rounded-full bg-[var(--hero)] p-1 shadow-[0_10px_34px_var(--shade),0_0_0_1px_var(--hero-line)] md:static md:translate-x-0 md:bg-transparent md:p-0 md:shadow-none"
     >
       {links.map((link) => {
         const isActive = link.key === active;
         return (
           <Link
             key={link.key}
-            ref={isActive ? activeRef : undefined}
+            ref={link.key === current ? activeRef : undefined}
             href={link.href}
             aria-current={isActive ? 'page' : undefined}
             onClick={(event) => onClick(event, link.key)}
@@ -92,11 +89,14 @@ export function NavLinks({active}: {active: NavKey}) {
                 : 'text-white',
             )}
           >
-            {isActive ? (
+            {link.key === current ? (
               <span
                 aria-hidden
-                className="absolute inset-y-0 rounded-full bg-[var(--mint)]"
-                style={moving?.style ?? {left: 0, right: 0}}
+                className={cn(
+                  'absolute inset-0 rounded-full bg-[var(--mint)]',
+                  moving && 'glide',
+                )}
+                style={moving?.style}
               />
             ) : null}
             <span className="relative z-10 flex items-center">

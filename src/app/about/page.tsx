@@ -2,12 +2,12 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import {Logo} from '@/components/logo';
 
-export const metadata: Metadata = {title: 'About Priora'};
+export const metadata: Metadata = {title: 'About'};
 
 const FEATURES: Array<[string, string]> = [
   ['Rank your work', 'Drag tasks across a board and keep the most important one on top.'],
   ['Say it or type it', 'Add, rename and move tasks by voice or by keyboard.'],
-  ['Get reminded', 'Pick a date and time. Reminders arrive in your Notifications inbox, on Indian time.'],
+  ['Get reminded', 'Pick a date and time. Reminders arrive in your Notifications inbox, on your own time.'],
   ['Look ahead and back', 'See what is due next, and a history of what you finished.'],
 ];
 
@@ -33,35 +33,38 @@ export default function AboutPage() {
           </Link>
         </div>
       </header>
-      <div className="mx-auto max-w-4xl px-5 py-12">
-        <ul className="grid gap-4 md:grid-cols-2">
-          {FEATURES.map(([title, text]) => (
-            <li
-              key={title}
-              className="rounded-2xl bg-[var(--surface)] p-6 shadow-[0_0_0_1px_var(--line)]"
+      <div className="px-5 py-12">
+        <div className="mx-auto max-w-4xl">
+          <ul className="grid gap-4 md:grid-cols-2">
+            {FEATURES.map(([title, text]) => (
+              <li
+                key={title}
+                className="rounded-2xl bg-[var(--surface)] p-6 shadow-[0_0_0_1px_var(--line)]"
+              >
+                <h2 className="text-xl">{title}</h2>
+                <p className="mt-2 text-[var(--muted)]">{text}</p>
+              </li>
+            ))}
+          </ul>
+          <h2 className="mt-12 text-2xl">
+            Why it asks you to sign in with Google
+          </h2>
+          <p className="mt-3 max-w-2xl text-[var(--muted)]">
+            Priora uses your Google account to know who you are, so that your
+            board opens for you and for no other user. It receives your name,
+            email address and profile picture. It cannot read your Gmail or Drive.
+            If you choose to connect Google Calendar in Settings, Priora adds your
+            reminders to a calendar of its own and cannot see your other ones.
+          </p>
+          <p className="mt-6">
+            <Link
+              href="/privacy"
+              className="font-semibold text-[var(--accent)] underline"
             >
-              <h2 className="text-xl">{title}</h2>
-              <p className="mt-2 text-[var(--muted)]">{text}</p>
-            </li>
-          ))}
-        </ul>
-        <h2 className="mt-12 text-2xl">
-          Why it asks you to sign in with Google
-        </h2>
-        <p className="mt-3 max-w-2xl text-[var(--muted)]">
-          Priora uses your Google account only to know who you are, so that your
-          board opens for you and for no other user. It receives your name,
-          email address and profile picture. It cannot read your Gmail, Drive or
-          Calendar.
-        </p>
-        <p className="mt-6">
-          <Link
-            href="/privacy"
-            className="font-semibold text-[var(--accent)] underline"
-          >
-            Privacy policy
-          </Link>
-        </p>
+              Privacy policy
+            </Link>
+          </p>
+        </div>
       </div>
     </main>
   );

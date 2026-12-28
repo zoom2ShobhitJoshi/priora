@@ -13,7 +13,7 @@
   --ink-soft: #24463b;
   --muted: #4b5f57;
   --line: #dfe6e2;
-  --edge: #8aa398;
+  --edge: #5f8f7d;
   --accent: #006b48;
   --mint: #1fe598;
   --on-mint: #06291f;
@@ -22,6 +22,14 @@
   --danger: #c41c4f;
   --on-danger: #fff;
   --hero: #06291f;
+  --hero-line: #2f6350;
+  --hero-muted: #c5dcd2;
+  --badge: #c41c4f;
+  --shade: #06291f55;
+  /* The three priority markers are the same in light and dark. */
+  --priority-high: #e0245e;
+  --priority-medium: #ffb03a;
+  --priority-low: #4aa3d8;
   --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
   --ease-glide: cubic-bezier(0.3, 1.25, 0.5, 1);
 }
@@ -43,6 +51,7 @@
   --danger: #ff9ab3;
   --on-danger: #3d0617;
   --hero: #03110d;
+  --shade: #03110d99;
 }
 
 /* Dark green panels keep light text in both modes. */
@@ -50,8 +59,9 @@
   color-scheme: dark;
   --ink: #fff;
   --ink-soft: #d5eee3;
-  --muted: #c5dcd2;
+  --muted: var(--hero-muted);
   --line: #3f7a66;
+  --edge: #5f8f7d;
   --surface-muted: #0f4a38;
   --pale: #0f4a38;
   --accent: #1fe598;
@@ -174,16 +184,26 @@
   }
 }
 
+/* Two dots wide, so the line can loop without a visible jump. */
 .dot-run {
   animation: run 1.6s linear infinite;
 }
 
 @keyframes run {
-  from {
-    stroke-dashoffset: 34;
-  }
   to {
-    stroke-dashoffset: 0;
+    transform: translateX(34px);
+  }
+}
+
+/* The menu pill starts where it was, given by --from-x and --from-scale. */
+.glide {
+  transform-origin: left;
+  animation: glide 0.36s cubic-bezier(0.3, 1.1, 0.5, 1) backwards;
+}
+
+@keyframes glide {
+  from {
+    transform: translateX(var(--from-x)) scaleX(var(--from-scale));
   }
 }
 

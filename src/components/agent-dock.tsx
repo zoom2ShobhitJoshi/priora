@@ -14,7 +14,7 @@ function PrioraMark() {
         P
       </span>
       <span className="flex flex-col items-end gap-0.5">
-        <span className="h-1 w-3 rounded-full bg-[#e0245e]" />
+        <span className="h-1 w-3 rounded-full bg-[var(--priority-high)]" />
         <span className="h-1 w-2.5 rounded-full bg-[var(--on-mint)]" />
         <span className="h-1 w-1.5 rounded-full bg-[var(--on-mint)]/60" />
       </span>
@@ -56,7 +56,7 @@ export function AgentDock() {
       {open ? (
         <section
           aria-label="Agent"
-          className="grow-from-button mb-3 flex h-[min(34rem,calc(100dvh-14rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl bg-[var(--surface)] shadow-[0_18px_50px_#0005,0_0_0_1px_var(--line)]"
+          className="grow-from-button mb-3 flex h-[min(34rem,calc(100dvh-14rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl bg-[var(--surface)] shadow-[0_18px_50px_var(--shade),0_0_0_1px_var(--line)]"
         >
           <header className="flex items-center justify-between px-4 pt-4 pb-1">
             <div className="flex items-center gap-2">
@@ -72,7 +72,7 @@ export function AgentDock() {
             </div>
             <button
               type="button"
-              className="min-h-9 rounded-md px-3 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--pale)]"
+              className="min-h-9 rounded-md px-3 whitespace-nowrap pointer-coarse:min-h-11 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--pale)]"
               onClick={() => setOpen(false)}
             >
               Close
@@ -87,7 +87,7 @@ export function AgentDock() {
         type="button"
         aria-expanded={open}
         aria-label={open ? 'Close agent' : 'Ask Priora'}
-        className={`flex items-center bg-[#06291f] text-white shadow-[0_10px_34px_#0005,0_0_0_1px_#2f6350] transition-transform duration-200 active:scale-95 ${
+        className={`flex items-center bg-[var(--hero)] text-white shadow-[0_10px_34px_var(--shade),0_0_0_1px_var(--hero-line)] transition-transform duration-200 active:scale-95 ${
           open
             ? 'h-14 w-14 justify-center rounded-2xl'
             : 'gap-2.5 rounded-2xl p-1.5 sm:pr-4'
@@ -103,7 +103,7 @@ export function AgentDock() {
               <span className="block text-sm leading-none font-bold">
                 Ask
               </span>
-              <span className="mt-1 block text-xs leading-none text-[#c5dcd2]">
+              <span className="mt-1 block text-xs leading-none text-[var(--hero-muted)]">
                 your board
               </span>
             </span>

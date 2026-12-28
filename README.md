@@ -15,12 +15,13 @@ A personal priority board. Type or say a task, rank it, and see what is due next
 - **Fix a title by voice:** say only the change, such as "change Monday to Friday" or "add the letter a to prior", and check it before saving.
 - **Notifications:** reminders arrive in an in-app inbox, with a chime while Priora is open.
 - **Google Calendar (optional):** connect it in Settings to get reminders on your phone while Priora is closed. Priora uses its own calendar and cannot see your other ones.
-- **History:** completed tasks and tasks marked not required.
+- **History:** completed tasks and tasks marked not required, 25 to a page.
+- **Delete your account** in Settings, with everything stored about you.
 - **Ask Priora:** find a task, or get a summary of the board or of completed work.
 - **Light and dark mode**, on desktop and phone.
 - **Install on your phone:** add the website to an iPhone or Android home screen and use it like an app. The steps are at `/install`.
 
-Times are in Indian Standard Time, and reminders default to 9:30 AM. Each signed-in user sees only their own tasks.
+Times follow each person's own time zone, taken from their device and changeable in Settings. Reminders default to 9:30 AM. Each signed-in user sees only their own tasks.
 
 ## Screenshots
 
@@ -58,6 +59,16 @@ npm run dev
 
 Open [http://localhost:3456](http://localhost:3456).
 
+### Tests
+
+| Command | What it checks |
+|---------|----------------|
+| `npm test` | Unit tests |
+| `npm run test:integration` | Deleting an account, history pages and time zones against a real database |
+| `npm run test:e2e` | The built app, clicked through in a real browser |
+
+The last two start their own empty database in memory and never use the one in `.env`. The browser tests use the Chrome on your computer. On GitHub, `Test` and `End-to-end tests` run as separate jobs on every pull request.
+
 ### Environment
 
 | Variable | Purpose |
@@ -76,7 +87,7 @@ Open [http://localhost:3456](http://localhost:3456).
 
 - **Neon Free**: $0 — ~1 GB storage, compute scales to zero when idle.
 - **Vercel Hobby**: $0 — personal/non-commercial; over-limit usage pauses (no card charge on Hobby).
-- **Hobby cron limit**: at most **once per day**. This repo uses `0 4 * * *` (≈ 9:30 IST). The in-app 5s sweep still fires reminders while the app is open. For every-minute cron, upgrade to **Vercel Pro (~$20/mo)**.
+- **Hobby cron limit**: at most **once per day**. This repo uses `0 4 * * *` (≈ 9:30 IST). The app still fires reminders while the app is open. For every-minute cron, upgrade to **Vercel Pro (~$20/mo)**.
 
 ### 1. Neon
 

@@ -1,3 +1,4 @@
+import type {Metadata} from 'next';
 import {auth} from '@/auth';
 import {AppShell} from '@/components/app-shell';
 import {KanbanBoard} from '@/components/kanban-board';
@@ -5,6 +6,8 @@ import {withDeletedEvents} from '@/lib/calendar/sync';
 import {unreadNotificationCount} from '@/lib/notifications';
 import {listBoardTasks} from '@/lib/tasks';
 import {redirect} from 'next/navigation';
+
+export const metadata: Metadata = {title: 'Board'};
 
 export default async function BoardPage() {
   const session = await auth();
@@ -30,8 +33,8 @@ export default async function BoardPage() {
         </h1>
         <p className="mt-1 text-[var(--muted)]">
           Drag cards between Todo, In Progress, and Completed. Use period and
-          count filters to keep the board focused. Reminders default to 9:30 AM
-          IST.
+          count filters to keep the board focused. Reminders default to 9:30
+          AM.
         </p>
       </div>
       <KanbanBoard tasks={tasks} />

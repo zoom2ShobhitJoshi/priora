@@ -1,5 +1,4 @@
 import {eventIdFor} from '@/lib/calendar/plan';
-import {REMINDER_TIMEZONE} from '@/lib/constants';
 
 export const CALENDAR_SCOPE =
   'https://www.googleapis.com/auth/calendar.app.created';
@@ -161,11 +160,14 @@ async function check(response: Response, ...allowed: number[]) {
   );
 }
 
-export async function createCalendar(token: string): Promise<string> {
+export async function createCalendar(
+  token: string,
+  timeZone: string,
+): Promise<string> {
   const response = await call(token, '', 'POST', {
     summary: 'Priora',
     description: 'Reminders from your Priora board.',
-    timeZone: REMINDER_TIMEZONE,
+    timeZone,
   });
   await check(response);
   return ((await response.json()) as {id: string}).id;
@@ -256,8 +258,8 @@ export async function saveEvent(
       : EVENT_MINUTES * 60_000;
   // An all-day event has a date, which has to go when it gets a time.
   const at = (time: number) => ({
+    // This names the exact moment. Google shows it in the person's own zone.
     dateTime: new Date(time).toISOString(),
-    timeZone: REMINDER_TIMEZONE,
     ...(existing ? {date: null} : {}),
   });
   const start = task.reminderAt.getTime();

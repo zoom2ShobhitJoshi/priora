@@ -87,7 +87,7 @@ export function CalendarSync({hideReconnect}: {hideReconnect: boolean}) {
     return (
       <p
         role="status"
-        className="mb-6 text-sm text-[var(--muted)]"
+        className="text-sm leading-tight text-[var(--muted)]"
         {...hold}
       >
         Google Calendar is not up to date yet. Priora will keep trying.
@@ -96,7 +96,7 @@ export function CalendarSync({hideReconnect}: {hideReconnect: boolean}) {
   }
   if (status === 'reconnect' && !hideReconnect) {
     return (
-      <p role="alert" className="mb-6 text-sm text-[var(--danger)]">
+      <p role="alert" className="text-sm leading-tight text-[var(--danger)]">
         Reminders are not reaching Google Calendar.{' '}
         <a href="/settings" className="font-semibold underline">
           Reconnect in Settings

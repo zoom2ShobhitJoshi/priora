@@ -1,39 +1,66 @@
+import type {Metadata} from 'next';
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {auth, authFlags, signIn} from '@/auth';
 import {Logo} from '@/components/logo';
 import {Button} from '@/components/ui/button';
 
-export default async function LoginPage() {
+export const metadata: Metadata = {title: 'Sign in'};
+
+const DELETED: Record<string, string> = {
+  deleted: 'Your account and everything in it have been deleted.',
+  'calendar-left':
+    'Your account and everything in it have been deleted. Google did not let Priora remove its calendar, so delete “Priora” in Google Calendar yourself.',
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{account?: string | string[]}>;
+}) {
   const session = await auth();
   if (session?.user) {
     redirect('/board');
   }
+  const {account} = (await searchParams) ?? {};
+  const deleted = typeof account === 'string' ? DELETED[account] : undefined;
 
   return (
     <div className="on-hero flex min-h-dvh flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-5 py-16">
+        {deleted ? (
+          <p
+            role="status"
+            className="mb-10 max-w-[60ch] rounded-2xl bg-[var(--surface-muted)] px-5 py-4 text-[var(--ink)]"
+          >
+            {deleted}
+          </p>
+        ) : null}
         <Logo />
         <h1 className="mt-6 max-w-[11ch] text-[clamp(44px,8.2vw,104px)] leading-[.96] tracking-[-.055em]">
           Rank what matters. Move it.
         </h1>
         <p className="mt-9 max-w-[42ch] text-xl text-[var(--ink-soft)]">
           Say a task or type it, then drag it across the board. Reminders land
-          in your Notifications inbox, on Indian time.
+          in your Notifications inbox, on your own time.
         </p>
-        <svg aria-hidden className="mt-12 h-2 w-full" focusable="false">
-          <line
-            x1="4"
-            y1="4"
-            x2="100%"
-            y2="4"
-            stroke="var(--mint)"
-            strokeWidth="5"
-            strokeLinecap="round"
-            strokeDasharray="1 16"
-            className="dot-run"
-          />
-        </svg>
+        <div aria-hidden className="mt-12 overflow-hidden">
+          <svg
+            className="dot-run -ml-[34px] block h-2 w-[calc(100%+34px)]"
+            focusable="false"
+          >
+            <line
+              x1="4"
+              y1="4"
+              x2="100%"
+              y2="4"
+              stroke="var(--mint)"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeDasharray="1 16"
+            />
+          </svg>
+        </div>
         <div className="mt-12 w-full max-w-sm space-y-3">
           {authFlags.googleConfigured ? (
             <form

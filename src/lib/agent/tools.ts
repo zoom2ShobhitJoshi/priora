@@ -1,7 +1,8 @@
 import {TASK_STATUS} from '@/lib/constants';
 import {prisma} from '@/lib/db';
 import type {CompletedPeriod} from '@/lib/agent/intents';
-import {istPeriodRange} from '@/lib/agent/periods';
+import {periodRange} from '@/lib/agent/periods';
+import type {Clock} from '@/lib/time-zone';
 
 export async function listTasksForSpeech(userId: string) {
   return prisma.task.findMany({
@@ -46,9 +47,9 @@ export async function searchUserTasks(userId: string, query: string) {
 export async function listCompletedInPeriod(
   userId: string,
   period: CompletedPeriod,
-  now: Date = new Date(),
+  clock: Clock,
 ) {
-  const range = istPeriodRange(period, now);
+  const range = periodRange(period, clock);
   const tasks = await prisma.task.findMany({
     where: {
       userId,

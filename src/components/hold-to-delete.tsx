@@ -7,6 +7,8 @@ import {cn} from '@/lib/utils';
 const HOLD_MS = 1_100;
 const CONFIRM_MS = 5_000;
 
+const DELETE_FAILED = 'Not deleted. Check your connection and try again.';
+
 type Phase = 'idle' | 'holding' | 'deleting';
 
 /**
@@ -17,6 +19,7 @@ type Phase = 'idle' | 'holding' | 'deleting';
 export function HoldToDelete({taskId, title}: {taskId: string; title: string}) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [message, setMessage] = useState('');
+  const failed = message === DELETE_FAILED;
   const timer = useRef<number | null>(null);
   const armedUntil = useRef(0);
 
@@ -38,7 +41,7 @@ export function HoldToDelete({taskId, title}: {taskId: string; title: string}) {
       await deleteTaskAction(taskId);
     } catch {
       setPhase('idle');
-      setMessage('Could not delete. Try again.');
+      setMessage(DELETE_FAILED);
     }
   }
 
@@ -117,7 +120,7 @@ export function HoldToDelete({taskId, title}: {taskId: string; title: string}) {
         }}
         onContextMenu={(event) => event.preventDefault()}
         className={cn(
-          'relative inline-flex h-8 touch-manipulation items-center overflow-hidden rounded-md px-3 text-xs font-semibold text-[var(--danger)] shadow-[inset_0_0_0_1px_var(--danger)] select-none [-webkit-touch-callout:none]',
+          'relative inline-flex h-8 touch-manipulation items-center overflow-hidden rounded-md px-3 text-xs font-semibold whitespace-nowrap pointer-coarse:h-11 text-[var(--danger)] shadow-[inset_0_0_0_1px_var(--danger)] select-none [-webkit-touch-callout:none]',
           'transition-transform duration-200',
           phase === 'holding' && 'scale-[.98]',
         )}
@@ -140,7 +143,10 @@ export function HoldToDelete({taskId, title}: {taskId: string; title: string}) {
       </button>
       <span
         role="status"
-        className="basis-full text-xs text-[var(--muted)] empty:absolute"
+        className={cn(
+          'basis-full text-xs empty:absolute',
+          failed ? 'text-[var(--danger)]' : 'text-[var(--muted)]',
+        )}
       >
         {message}
       </span>
